@@ -1,0 +1,12 @@
+kagglehub==1.0.3
+pandas==3.0.5
+numpy==2.5.3
+scipy==1.18.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+shap==0.54.1
+matplotlib==3.11.2
+nbconvert==7.17.2
+ipykernel==7.4.0
+jupyterlab==4.6.6
+pytest==9.1.1

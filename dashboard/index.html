@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Readmission Risk Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+/* VOICE work: an operations report for a care-management team; dense, ruled and exact, no decoration
+   IDEA a Swiss timetable for one hospital night: hours hang in a left column, the 6AM run is the departure everyone waits for
+   PICTURE first screen: all 856 first-6AM scores against the readings available, beside the headline figures; then two patients on one night's clock
+   COLOUR white ground, black ink, signal red for readmitted and for errors, one grey for not readmitted, night as a pale grey field
+   TYPE Archivo semi-expanded 800 for headings and figures, Archivo for text, tabular figures in tables and charts
+   LAYOUT strict left edge, thick black rules over every block, a left column of hanging figures beside the main chart; stacks below 980px */
+:root{--hdr:54px;--bg:#fff;--panel:#fff;--ink:#111;--ink-2:#3b3b3b;--ink-3:#666;--rule:#dcdcdc;--readmit:#e4002b;--readmit-soft:#fde4e8;--calm:#5c5c5c;--calm-soft:#c4c4c4;--band:#f0f0f0;--band-edge:#9a9a9a;--six:#111;--neutral:#8a8a8a;--night:#e2e8f2;
+--f-display:"Archivo","Helvetica Neue",Arial,sans-serif;--f-body:"Archivo","Helvetica Neue",Arial,sans-serif;--f-num:"Archivo","Helvetica Neue",Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0d0d;--panel:#0d0d0d;--ink:#f0f0f0;--ink-2:#cbcbcb;--ink-3:#9d9d9d;--rule:#2b2b2b;--readmit:#ff3d55;--readmit-soft:#3b0f17;--calm:#a5a5a5;--calm-soft:#545454;--band:#1c1c1c;--band-edge:#6d6d6d;--six:#f0f0f0;--neutral:#767676;--night:#141a27;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0d0d;--panel:#0d0d0d;--ink:#f0f0f0;--ink-2:#cbcbcb;--ink-3:#9d9d9d;--rule:#2b2b2b;--readmit:#ff3d55;--readmit-soft:#3b0f17;--calm:#a5a5a5;--calm-soft:#545454;--band:#1c1c1c;--band-edge:#6d6d6d;--six:#f0f0f0;--neutral:#767676;--night:#141a27;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--hdr) + 12px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+section{padding-block:clamp(18px,2.4vw,30px)}
+section{display:flex;flex-direction:column;gap:14px;border-top:3px solid var(--ink)}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;font-stretch:112%;letter-spacing:-.02em;line-height:1.05;font-weight:800}
+h1{font-size:clamp(29px,4.1vw,50px);max-width:40ch}
+h2{font-size:clamp(26px,2.9vw,36px);max-width:34ch}
+h3{font-size:20px;letter-spacing:-.01em}
+p{margin:0}
+a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:3px}
+b{font-weight:700}
+.deck{font-size:17px;line-height:1.5;max-width:68ch;color:var(--ink-2)}
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 28px;font-size:15px;color:var(--ink-2)}
+.line b{color:var(--ink)}
+.panel{position:relative;border-top:1px solid var(--ink);padding-top:16px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2);align-items:center}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.ring{width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);display:inline-block;flex:none}
+.bandsw{width:22px;height:12px;background:var(--band);border-top:1px dashed var(--band-edge);border-bottom:1px dashed var(--band-edge);display:inline-block}
+.sixsw{width:3px;height:14px;background:var(--six);display:inline-block}
+.nightsw{width:22px;height:12px;background:var(--night);display:inline-block;border:1px solid var(--rule)}
+.oddsw{display:inline-flex;align-items:center;gap:2px}.oddsw i{width:4px;display:inline-block}
+button:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg text{font:13px var(--f-num);fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.sub{display:block;color:var(--ink-3);font-size:13px}
+/* top bar and tabs */
+.topbar{position:sticky;top:0;z-index:20;background:var(--bg);border-top:4px solid var(--ink);border-bottom:1px solid var(--rule)}
+.topin{display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--hdr)}
+.brand{font:800 17px var(--f-display);font-stretch:112%;letter-spacing:-.01em;white-space:nowrap}.brand span{color:var(--ink-3);font-weight:400;margin-left:8px}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-self:stretch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;font:500 15px var(--f-body);color:var(--ink-2);background:none;border:0;border-bottom:3px solid transparent;padding:0 12px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.tabpanel>section:first-child{border-top:0}
+section{scroll-margin-top:var(--hdr)}
+/* all patients: finding, figures, the main chart */
+.hero{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);grid-template-areas:"t t" "f m" "c m";grid-template-rows:auto auto 1fr;gap:14px 48px;align-items:start}
+.hero>h2{grid-area:t;max-width:40ch;margin-bottom:6px}
+.hero>.figs{grid-area:f}
+.hero>.caveat{grid-area:c}
+.hero>.main{grid-area:m}
+.figs div{border-top:3px solid var(--ink);padding:6px 0 12px}
+.figs b{display:block;font:800 clamp(34px,3.4vw,46px)/1.02 var(--f-num);font-stretch:112%;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs b.hot{color:var(--readmit)}
+.figs span{display:block;margin-top:4px;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.caveat{font-size:14px;line-height:1.5;color:var(--ink-2);border-top:1px solid var(--ink);padding-top:10px}
+.caveat b{color:var(--ink)}
+.main{display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--ink);padding-top:8px}
+.main .deck{font-size:15px}
+/* one night: hanging times beside the night's clock */
+.story{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px;align-items:start}
+.side{display:flex;flex-direction:column;gap:14px}
+.playbtn{align-self:flex-start;display:inline-flex;align-items:center;gap:10px;font:700 15px var(--f-body);color:var(--bg);background:var(--ink);border:1px solid var(--ink);padding:0 18px 0 14px;min-height:44px;cursor:pointer}
+.playbtn::before{content:"";flex:none;width:0;height:0;border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.playbtn[aria-pressed=true]::before{width:11px;height:13px;border:0;border-left:4px solid currentColor;border-right:4px solid currentColor;box-sizing:border-box}
+.playbtn:hover{background:var(--ink-2);border-color:var(--ink-2)}
+.steps{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}
+.steps li{border-bottom:1px solid var(--rule)}
+.st{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:2px 10px;width:100%;text-align:left;background:none;border:0;padding:9px 8px 10px 4px;font:15px/1.45 var(--f-body);color:var(--ink-2);cursor:pointer}
+.st time{font:800 15px/1.45 var(--f-num);font-stretch:112%;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st .tt{font-weight:700;color:var(--ink)}
+.st .tx{display:none;grid-column:2}
+.st[aria-pressed=true] .tx{display:block}
+.st:hover{background:var(--band)}
+.st[aria-pressed=true]{background:var(--band);color:var(--ink)}
+.st b{color:var(--ink)}
+.who-a{color:var(--readmit);font-weight:700}
+.who-b{color:var(--calm);font-weight:700}
+.vkey{flex-direction:column;align-items:flex-start;gap:7px}
+.stage{display:flex;flex-direction:column;gap:8px;height:clamp(440px,calc(100vh - 270px),620px)}
+.clock{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:3px solid var(--ink);padding-top:6px}
+.clock b{white-space:nowrap;font:800 clamp(24px,2.6vw,32px)/1 var(--f-num);font-stretch:112%;font-variant-numeric:tabular-nums}
+.clock span{font-size:14px;color:var(--ink-3);text-align:right}
+.clock .ic{display:inline-block;vertical-align:-2px;margin-left:10px}
+.skysw{width:34px;height:12px;border-radius:3px;display:inline-block;background:linear-gradient(90deg,#9fcdf2,#ef8a5c,#6d4a8a,#1b2645,#6d4a8a,#ef8a5c,#9fcdf2)}
+.storyfig{flex:1;position:relative;min-height:0}
+.storyfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scrub{height:30px}
+.scrub input{display:block;margin:0;padding:0;height:30px;max-width:none;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+.scrub input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--rule) var(--p,0%))}
+.scrub input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--ink);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+.scrub input::-moz-range-track{height:4px;border-radius:2px;background:var(--rule)}
+.scrub input::-moz-range-progress{height:4px;border-radius:2px;background:var(--ink)}
+.scrub input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]{accent-color:var(--ink);max-width:100%;min-height:32px}
+@media(min-width:861px){.side .bands{grid-template-columns:minmax(0,1fr)}}
+.learntop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 40px;align-items:start}
+.foot{border-top:1px solid var(--rule);padding-top:10px;font-size:14px}
+/* bands strip */
+.bands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.brow{display:flex;flex-direction:column;gap:8px}
+.brow .nm{font:700 16px var(--f-display)}
+.brow .nm span{font-weight:400;font-size:13px;color:var(--ink-3);margin-left:6px}
+.btrack{position:relative;height:40px}
+.btrack .z{position:absolute;top:0;bottom:0;background:var(--band);border-left:1px dashed var(--band-edge);border-right:1px dashed var(--band-edge)}
+.btrack .bar{position:absolute;height:8px}
+.btrack .tk{position:absolute;bottom:-18px;font-size:13px;color:var(--ink-2);transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.brow .tell{font-size:14px;margin-top:16px}
+/* swarm */
+.toggle,.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ink)}
+.toggle button,.seg button{font:500 14px var(--f-body);background:transparent;color:var(--ink);border:0;border-right:1px solid var(--rule);padding:8px 13px;min-height:44px;cursor:pointer}
+.toggle button:last-child,.seg button:last-child{border-right:0}
+.toggle button:hover,.seg button:hover{background:var(--band)}
+.toggle button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.swarmbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px}
+.tally{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:var(--ink-2)}
+.tally b{font:800 26px/1 var(--f-num);font-stretch:112%;color:var(--readmit);margin-right:6px}
+#swarm{position:relative;height:clamp(360px,calc(100vh - 350px),540px)}
+#swarm>svg{position:absolute;inset:0;width:100%;height:100%}
+#swarm circle{transition:cx .9s ease, cy .9s ease}
+@media(prefers-reduced-motion:reduce){#swarm circle{transition:none}}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:13px/1.4 var(--f-body);padding:6px 8px;white-space:nowrap;z-index:3;font-variant-numeric:tabular-nums}
+/* timing */
+#timing{height:clamp(320px,calc(100vh - 440px),500px)}
+#timing circle{transition:cx .9s ease,cy .9s ease}
+#timing circle.pop{animation:pop .45s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(0)}65%{transform:scale(1.6)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#timing circle{transition:none}#timing circle.pop{animation:none}}
+.ctlrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* root cause */
+#fish{position:relative;min-height:520px}
+#fish>svg{position:absolute;inset:0;width:100%;height:100%}
+.panel svg.fishsvg text{font-family:var(--f-body);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.rib{cursor:pointer}.rib:focus{outline:none}
+.rib:focus-visible .hit,.rib:hover .hit{fill:var(--band)}
+.rib.sel .hit{fill:color-mix(in srgb,var(--ink) 10%,transparent)}
+.mk{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;border:2px solid var(--readmit)}
+.mk.confirmed{background:var(--readmit)}.mk.contributing{background:var(--bg)}.mk.ruled-out{border-color:var(--neutral);background:var(--bg)}
+.evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px 32px}
+.evidence .lbl{font-size:14px;color:var(--ink-3)}
+.verdict{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600}
+.rca{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:0 44px;align-items:start}
+.ladder{border-bottom:1px solid var(--rule)}
+.rung{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1.08fr);gap:4px 18px;align-items:center;padding:10px 0 9px;border-top:1px solid var(--rule);transition:opacity .45s}
+.rung.off{opacity:0}
+.rung .q{align-self:start;padding-top:2px;font-size:14px;font-weight:700;color:var(--ink-3)}
+.rung .ans b{display:block;font-size:16px;line-height:1.3;font-weight:700}
+.rung .ans span{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.rung svg{display:block;width:100%;height:54px;overflow:visible}
+.rung svg text{font-family:var(--f-body);font-size:12px;fill:var(--ink-2)}
+.rung.root{border-top:2px solid var(--readmit)}.rung.root .q,.rung.root b{color:var(--readmit)}.rung.root .ans{grid-column:2/4}
+.rung.fix{border-top:2px solid var(--ink)}.rung.fix .q{color:var(--ink)}
+.wd{transition:transform .8s cubic-bezier(.3,.7,.2,1),opacity .4s,fill .5s}.wd.fixed{fill:var(--bg)}
+.fixlab{opacity:0;transition:opacity .5s .4s}.fixlab.on{opacity:1}
+.sgroup h4{display:flex;align-items:center;gap:8px;margin:18px 0 2px;font-size:14px;font-weight:700}
+.sgroup h4 span{color:var(--ink-3);font-weight:500}
+.sus>button{display:flex;align-items:baseline;justify-content:space-between;gap:14px;width:100%;min-height:40px;padding:8px 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--ink);font:600 15px/1.3 var(--f-body);text-align:left;cursor:pointer}
+.sus>button::after{content:"+";flex:none;font-weight:500;color:var(--ink-3)}.sus>button[aria-expanded=true]::after{content:"–"}
+.sus>button:hover .sn,.sus>button[aria-expanded=true] .sn{text-decoration:underline;text-underline-offset:3px}
+.sus .ev{padding:0 0 12px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.sus .ev p{margin:0 0 6px}.sus .ev .why{color:var(--ink-3)}
+@media(prefers-reduced-motion:reduce){.rung,.wd,.fixlab{transition:none}}
+@media(max-width:1100px){.rca{grid-template-columns:minmax(0,1fr)}.suspects{margin-top:30px}}
+@media(max-width:700px){.rung{grid-template-columns:minmax(0,1fr)}.rung .q{padding:0}.rung svg{margin-top:18px}.rung.root .ans{grid-column:auto}}
+details.more{border-top:1px solid var(--rule);padding-top:10px}
+details.more>summary{cursor:pointer;font:600 15px var(--f-body);list-style:none;display:inline-flex;align-items:center;gap:10px;min-height:44px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font:500 18px/1 var(--f-body);width:22px;height:22px;display:inline-grid;place-items:center;border:1px solid var(--ink)}
+details.more[open]>summary::before{content:"–"}
+/* worklist */
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end}
+.ctl .lab,.ctl label{display:block;font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+.day{display:flex;align-items:center;gap:8px}
+.stepbtn{width:44px;height:44px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;font-size:18px}
+.stepbtn:hover{background:var(--band)}
+.day output{font:600 15px var(--f-body);min-width:14ch;white-space:nowrap;font-variant-numeric:tabular-nums}
+.summary{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;color:var(--ink-2);padding:10px 0;border-top:3px solid var(--ink);border-bottom:1px solid var(--rule)}
+.summary b{font:800 22px var(--f-num);font-stretch:112%;color:var(--ink);margin-right:5px;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto}
+.board-scroll{max-height:max(300px,calc(100vh - 440px))}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:600;color:var(--ink-3);text-align:left;padding:8px 12px 8px 0;border-bottom:2px solid var(--ink);white-space:nowrap;background:var(--bg)}
+.board-scroll th{position:sticky;top:0;z-index:1}
+td{padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.pid{font-weight:600}
+.riskcell{display:flex;align-items:center;gap:8px;min-width:120px}
+.rb{flex:1;height:8px;background:var(--band);position:relative;min-width:60px}
+.rb i{position:absolute;left:0;top:0;bottom:0;background:var(--neutral)}
+.rb i.on{background:var(--readmit)}
+.rb em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.riskcell span{width:42px;text-align:right;font-size:13px}
+.chip{display:inline-block;font:600 13px/1 var(--f-body);padding:5px 7px;border:1px solid var(--rule);color:var(--ink-2);white-space:nowrap}
+.chip.flag{background:var(--readmit);border-color:var(--readmit);color:#fff}
+.chip.noon{border-color:var(--ink);color:var(--ink);white-space:normal}
+.chip.bad{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.out-r{color:var(--readmit);font-weight:700}.out-n{color:var(--calm)}
+.whycell{font-size:13px;color:var(--ink-2);max-width:40ch}.whycell ul{margin:0;padding-left:15px}
+tr.err td{background:var(--readmit-soft)}tr.sel td{background:var(--band)}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-2);overflow-wrap:anywhere}
+/* loop */
+.loopgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px}
+.fig{position:relative;min-height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.steps-list{display:none;padding-left:20px;margin:0}
+@media(max-width:980px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "f" "m" "c";grid-template-rows:auto}.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}.evidence{grid-template-columns:minmax(0,1fr)}.loopgrid,.learntop{grid-template-columns:minmax(0,1fr)}.bands{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.story{grid-template-columns:minmax(0,1fr);gap:18px}.stage{order:-1;height:62vh;min-height:360px;max-height:560px}.clock b{font-size:22px}}
+@media(max-width:760px){#loopfig{display:none}.steps-list{display:block}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr)}.figs div{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0 10px}.figs b{font-size:30px}.figs span{margin:0}.bands{grid-template-columns:minmax(0,1fr)}.brand span{display:none}.tabs button{padding:0 8px;font-size:14px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--ink-3);font-size:13px;flex:none}.whycell{max-width:none}.tally{gap:6px 14px}.seg{display:flex}.seg button{flex:1 1 auto}.st{grid-template-columns:4.9em minmax(0,1fr)}}
+@media(max-width:1100px){.brand span{display:none}}
+@media(max-width:940px){.brand{display:none}}
+@media(prefers-reduced-motion:reduce){.token{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap topin">
+  <span class="brand">30-day readmissions<span>6AM risk model</span></span>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="t-night" aria-controls="p-night" aria-selected="true">One night</button>
+    <button type="button" role="tab" id="t-patients" aria-controls="p-patients" aria-selected="false" tabindex="-1">All patients</button>
+    <button type="button" role="tab" id="t-cause" aria-controls="p-cause" aria-selected="false" tabindex="-1">Root cause</button>
+    <button type="button" role="tab" id="t-worklist" aria-controls="p-worklist" aria-selected="false" tabindex="-1">7AM worklist</button>
+    <button type="button" role="tab" id="t-stays" aria-controls="p-stays" aria-selected="false" tabindex="-1">Timing</button>
+    <button type="button" role="tab" id="t-learn" aria-controls="p-learn" aria-selected="false" tabindex="-1">How it learns</button>
+  </nav>
+</div></header>
+<div class="wrap">
+
+<div class="tabpanel" id="p-night" role="tabpanel" aria-labelledby="t-night">
+<section id="story">
+  <div>
+    <h1>The 6AM readmission score is right once a patient has a few hours of vitals</h1>
+    <p class="deck" style="margin-top:10px">Two patients through one night show how, in synthetic hospital data. Play it, pick a moment, or drag the time.</p>
+  </div>
+  <div class="story">
+    <div class="side">
+      <button type="button" class="playbtn" id="play" aria-pressed="false">Play the night</button>
+      <ol class="steps" id="steps" aria-label="Moments in the night"></ol>
+      <div class="key vkey"><span><i class="skysw"></i>Time of day</span><span><i class="bandsw"></i>The band both groups share</span><span class="oddsw"><i style="height:12px;background:var(--readmit)"></i><i style="height:6px;background:var(--calm);align-self:flex-end"></i>&nbsp;One reading's push on the odds</span><span><i class="sixsw"></i>6AM run</span><span><svg width="22" height="10" aria-hidden="true"><line x1="0" x2="22" y1="5" y2="5" stroke="var(--readmit)" stroke-dasharray="4 3"/></svg>17% cutoff</span></div>
+      <details class="more"><summary>The band is the same for every vital</summary>
+        <div class="bands" id="bands" style="margin-top:12px"></div>
+        <div class="key vkey" style="margin-top:22px"><span><i class="dot" style="width:22px;height:8px;border-radius:0;background:var(--calm)"></i>Range when not readmitted</span><span><i class="dot" style="width:22px;height:8px;border-radius:0;background:var(--readmit)"></i>Range when readmitted</span></div>
+      </details>
+    </div>
+    <div class="stage">
+      <div class="clock"><b id="clockH"></b><span id="clockR"></span></div>
+      <div class="storyfig" id="storyFig" role="img" aria-label="Patient 1's and Patient 2's vital signs, each reading's effect on the odds, and their risk, from arrival through the night to the 6AM run"></div>
+      <div class="scrub"><input type="range" id="scrub" aria-label="Time of night"></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="tabpanel" id="p-patients" role="tabpanel" aria-labelledby="t-patients" hidden>
+<section class="hero" id="swarm-sec">
+  <h2 id="swarmTitle">Every wrong first score came from a patient with few readings</h2>
+  <div class="figs" id="numbers"></div>
+  <p class="caveat" id="caveat"></p>
+  <div class="main">
+    <p class="deck" id="swarmEyebrow">All test patients at their first 6AM run</p>
+    <div class="swarmbar">
+      <div class="key"><span><i class="dot" style="background:var(--readmit)"></i>Readmitted</span><span><i class="dot" style="background:var(--calm-soft)"></i>Not readmitted</span><span><i class="ring"></i>Wrong call</span></div>
+      <div class="toggle" role="group" aria-label="When the score is taken"><button type="button" data-k="six" aria-pressed="true">At the 6AM run</button><button type="button" data-k="noon" aria-pressed="false">After a noon re-check</button></div>
+    </div>
+    <div id="swarm" role="img" aria-label="Each patient's first 6AM risk score against the number of vitals readings available"></div>
+    <div class="line"><div class="tally" id="tally"></div><span id="swarmLine"></span></div>
+  </div>
+</section>
+</div>
+
+<div class="tabpanel" id="p-cause" role="tabpanel" aria-labelledby="t-cause" hidden>
+<section id="cause">
+  <h2>The 6AM run doesn't wait for data</h2>
+  <div class="swarmbar"><p class="deck">Each dot is one of the 24 wrong first-morning calls in the test months. Follow them down through five whys.</p>
+  <div class="ctlrow"><div class="key"><span><i class="dot" style="background:var(--calm)"></i>False alarm</span><span><i class="dot" style="background:var(--readmit)"></i>Missed readmission</span></div><button type="button" class="playbtn" id="whyPlay">Replay</button></div></div>
+  <div class="rca">
+    <div class="ladder" id="ladder" role="list" aria-label="Five whys, from the wrong calls to the root cause"></div>
+    <aside class="suspects" aria-labelledby="susTitle">
+      <h3 id="susTitle">Not the model, the staff, the ED or the season</h3>
+      <p class="sub" style="font-size:14px;margin-top:6px">12 possible causes, each checked against the data. Select one for the evidence.</p>
+      <div id="suspects"></div>
+    </aside>
+  </div>
+  <details class="more" id="fishMore"><summary>Show the 12 causes as a fishbone diagram</summary>
+    <div class="panel" style="margin-top:10px"><div id="fish"></div></div>
+    <div class="panel evidence" id="evidence" aria-live="polite"></div>
+  </details>
+  <details class="more"><summary>Compare flag policies over the whole test period</summary>
+    <div class="scroll" style="margin-top:10px"><table class="stack" id="policyTable"><thead><tr><th>Flag policy</th><th class="n">Caught</th><th class="n">Caught day one</th><th class="n">Missed</th><th class="n">False-alarm patients</th><th class="n">False-alarm days</th><th class="n">Median warning</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</section>
+</div>
+
+<div class="tabpanel" id="p-worklist" role="tabpanel" aria-labelledby="t-worklist" hidden>
+<section id="worklist">
+  <h2>Step through any morning</h2>
+  <p class="deck">Everyone in hospital at the 6AM run, flagged patients first. Change the flag policy or the cutoff to see what each would have put in front of the 7AM huddle.</p>
+  <div class="controls">
+    <div class="ctl"><span class="lab">Morning</span><div class="day"><button class="stepbtn" id="prev" type="button" aria-label="Previous morning">‹</button><output id="dayLabel"></output><button class="stepbtn" id="next" type="button" aria-label="Next morning">›</button></div><input type="range" id="day" aria-label="Morning" style="width:220px"></div>
+    <div class="ctl"><span class="lab">Flag policy</span><div class="seg" id="policy" role="group" aria-label="Flag policy"></div></div>
+    <div class="ctl"><label for="th">Cutoff <span id="thLabel"></span></label><input type="range" id="th" min="5" max="80" step="1" style="width:180px"></div>
+    <div class="ctl"><span class="lab">Show</span><div class="seg" id="show" role="group" aria-label="Rows to show"></div></div>
+  </div>
+  <div class="summary" id="daySummary"></div>
+  <div class="scroll board-scroll"><table class="stack" id="boardTable"><thead><tr><th>Patient</th><th>In hospital</th><th class="n">Vitals</th><th>Risk at 6AM</th><th>Today</th><th>Outcome</th><th>Main reasons</th></tr></thead><tbody></tbody></table></div>
+</section>
+</div>
+
+<div class="tabpanel" id="p-stays" role="tabpanel" aria-labelledby="t-stays" hidden>
+<section class="hero" id="grid-sec">
+  <h2>The score is sure within hours. Every wrong first call came from a 6AM run that got there first.</h2>
+  <div class="figs" id="timeFigs"></div>
+  <p class="caveat" id="timeNote"></p>
+  <div class="main">
+    <p class="deck" id="timeDeck"></p>
+    <div class="swarmbar">
+      <div class="key"><span><i class="dot" style="background:var(--readmit)"></i>Readmitted</span><span><i class="dot" style="background:var(--calm-soft)"></i>Not readmitted</span><span><i class="ring"></i>Wrong call</span><span><i style="width:22px;height:12px;background:var(--readmit-soft);display:inline-block"></i>Run came before the score was sure</span></div>
+      <div class="ctlrow"><button type="button" class="playbtn" id="timePlay" aria-pressed="false">Play the 24 hours</button><div class="toggle" role="group" aria-label="When the score is taken" id="timeMode"><button type="button" data-k="six" aria-pressed="true">At the 6AM run</button><button type="button" data-k="noon" aria-pressed="false">With a noon re-check</button></div></div>
+    </div>
+    <div class="fig" id="timing" role="img" aria-label="Each stay: hours from arrival to the first 6AM run, against hours until the score settled on the right side of the cutoff"></div>
+    <div class="line"><div class="tally" id="timeTally"></div><span id="timeLine"></span></div>
+  </div>
+</section>
+</div>
+
+<div class="tabpanel" id="p-learn" role="tabpanel" aria-labelledby="t-learn" hidden>
+<section id="loop">
+  <h2>It waits 30 days for each outcome, then learns</h2>
+  <div class="learntop">
+    <p class="deck" id="loopLede">Nobody has to label anything: 30 days after each discharge, the hospital already knows whether the patient came back.</p>
+    <div class="scroll" id="hood"><table class="stack"><thead><tr><th>Step</th><th>What it does</th><th>Code</th></tr></thead><tbody>
+      <tr><td data-l="Step"><b>Snapshot</b></td><td data-l="What it does">One row per patient per 6AM</td><td data-l="Code"><code>features.build_snapshots</code></td></tr>
+      <tr><td data-l="Step"><b>Features</b></td><td data-l="What it does">Only what's known at 6AM</td><td data-l="Code"><code>features.build_features</code></td></tr>
+      <tr><td data-l="Step"><b>Score</b></td><td data-l="What it does">LightGBM, trained Jan–Oct 2012</td><td data-l="Code"><code>model.make_lightgbm</code></td></tr>
+      <tr><td data-l="Step"><b>Explain</b></td><td data-l="What it does">Readings against the ranges</td><td data-l="Code"><code>model.BandRule.reasons</code></td></tr>
+      <tr><td data-l="Step"><b>Re-check</b></td><td data-l="What it does">Unsure scores again at noon</td><td data-l="Code"><code>loop.recheck_uncertain</code></td></tr>
+      <tr><td data-l="Step"><b>Learn</b></td><td data-l="What it does">Weekly retrain with a guardrail</td><td data-l="Code"><code>loop.retrain</code></td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="loopgrid">
+    <div class="panel"><div class="fig" id="loopfig" style="min-height:230px"></div><ol class="steps-list" id="loopSteps"></ol></div>
+    <div class="panel"><h3>Live accuracy, 2012 replayed</h3><div class="key" id="loopLegend" style="margin:6px 0"></div><div class="fig" id="loopAuc" style="min-height:196px"></div></div>
+  </div>
+  <div class="line"><span id="loopLine"></span><span>No labelling needed: outcomes arrive on their own.</span></div>
+</section>
+</div>
+
+<footer><div class="line foot"><span>Synthetic data: real readmission models reach AUC ≈ 0.7. Noon band chosen on Sep–Oct 2012; every number here is from Nov 2012–Jan 2013, scored once. Cost cutoff uses placeholder economics.</span><span>Code: <a href="https://github.com/ghanemja/patient">github.com/ghanemja/patient</a></span></div></footer>
+
+</div>
+<script src="data.js"></script>
+<script>
+{
+const D = window.BOARD;
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pct = (x) => x == null ? "—" : x === 0 ? "0%" : x === 1 ? "100%" : x < 0.005 ? "<1%" : x > 0.995 ? ">99%" : Math.round(x * 100) + "%";
+const f3 = (x) => x == null ? "—" : x.toFixed(3);
+const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const parse = (s) => new Date(s.replace(" ", "T"));
+const BAND = D.meta.uncertain_band, TH0 = D.meta.threshold, ZONE = D.root_cause.zone, RC = D.root_cause;
+const VLAB = {heart_rate: ["Heart rate", "bpm"], systolic_bp: ["Systolic BP", "mmHg"], diastolic_bp: ["Diastolic BP", "mmHg"], temperature: ["Temperature", "°C"]};
+const pIn = D.inside_share, PER = pIn.readmitted / pIn.not_readmitted;
+const LGB = D.model_table.find((m) => m.model === "LightGBM"), RULE = D.model_table.find((m) => m.model === "Band rule");
+const VAL = D.validation, TST = D.test, RCV = D.root_cause_val, G = D.guardrail;
+const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const outside = (k, v) => v < ZONE[k][0] || v > ZONE[k][1];
+const exIdx = (ex, h) => { let lo = 0, hi = ex.risk.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ex.risk[mid][0] <= h + 0.006) lo = mid; else hi = mid - 1; } return lo; };
+const riskOf = (ex, h) => ex.risk[exIdx(ex, h)][1];
+const mod24 = (c) => ((c % 24) + 24) % 24;
+const night = (c) => { c = mod24(c); return c >= 17.8 || c < 6.2; };
+
+/* ---------- decisions over the whole test period ---------- */
+const V = D.visits.map((a) => ({id: a[0], age: a[1], sex: a[2], readmit: a[3] === 1, arrival: parse(a[4]), discharge: parse(a[5]), noon: a[6], noonReadings: a[7], rows: []}));
+D.rows.forEach((r) => V[r[0]].rows.push({m: r[1], hours: r[2], readings: r[3], risk: r[4], reasons: r[5]}));
+V.forEach((v) => v.rows.sort((a, b) => a.m - b.m));
+const morningTime = (m, noon) => { const t = parse(D.mornings[m] + " 06:00"); if (noon) t.setHours(12); return t; };
+const inBand = (r) => r >= BAND[0] && r <= BAND[1];
+function decide(policy, th) {
+  return V.map((v) => { let on = false; return v.rows.map((r, k) => {
+    if (policy === "stay") { on = on || r.risk >= th; return {flag: on, noon: false}; }
+    if (policy === "noon" && k === 0 && inBand(r.risk) && v.noon != null) return {flag: v.noon >= th, noon: true};
+    return {flag: r.risk >= th, noon: false};
+  }); });
+}
+function summarize(policy, th) {
+  const dec = decide(policy, th), s = {caught: 0, first: 0, missed: 0, faPatients: 0, faDays: 0, rechecks: 0, flagged: 0, warn: []};
+  V.forEach((v, i) => {
+    const d = dec[i], k = d.findIndex((x) => x.flag);
+    if (d[0].noon) s.rechecks++;
+    if (k >= 0) s.flagged++;
+    if (v.readmit) { if (k >= 0) { s.caught++; s.warn.push((v.discharge - morningTime(v.rows[k].m, d[k].noon)) / 864e5); } else s.missed++; if (d[0].flag) s.first++; }
+    else { if (k >= 0) s.faPatients++; s.faDays += d.filter((x) => x.flag).length; }
+  });
+  s.warn = median(s.warn);
+  return {s, dec};
+}
+const STAY = summarize("stay", TH0).s, DAILY = summarize("daily", TH0).s, NOON = summarize("noon", TH0).s;
+const NV = D.meta.n_visits, NR = D.meta.n_readmitted;
+
+/* ---------- hero ---------- */
+$("#caveat").innerHTML = `<b>Synthetic data: don't expect this on real patients.</b> The synthetic generator draws returning patients' vitals from narrower fixed ranges, so a one-line rule on those ranges does as well as the model (first-score AUC ${f3(RULE.auc_first) === f3(LGB.auc_first) ? f3(LGB.auc_first) + " for both" : f3(RULE.auc_first) + " vs " + f3(LGB.auc_first)}). Real readmission models reach about 0.7. What carries over is the design: score only what's known at 6AM, re-check unsure scores, and learn from each outcome as it arrives.`;
+$("#numbers").innerHTML = [[`${NOON.first} / ${NR}`, `Readmissions flagged on day one with the noon re-check (${DAILY.first} without it). Validation months: ${VAL.noon_caught} / ${VAL.readmitted}.`, ""], [f3(LGB.auc_first), `AUC of the first 6AM score. Validation months: ${f3(VAL.auc_first)}.`, ""], [`${STAY.faPatients} → ${NOON.faPatients}`, `False alarms, before and after the noon re-check. Validation months: ${VAL.first_false_alarms} → ${VAL.noon_false_alarms}.`, "hot"]]
+  .map(([b, t, c]) => `<div><b class="${c}">${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
+
+/* ---------- story: Patient 1 and Patient 2 on one night's clock, driven by Play, hanging times and a time scrubber ---------- */
+{
+  const A = D.examples.find((e) => e.label === "p1"), B = D.examples.find((e) => e.label === "p2");
+  const clockOf = (ex) => { const d = new Date(ex.arrival_iso); return d.getHours() + d.getMinutes() / 60; };
+  const START = Math.floor(Math.min(clockOf(A), clockOf(B)) - 0.25), SPAN = 21;
+  const oddsOf = (p) => p >= 0.99999 ? 1e5 : p / (1 - p);
+  const PTS = [{ex: A, name: "Patient 1", color: "var(--readmit)"}, {ex: B, name: "Patient 2", color: "var(--calm)"}].map((P) => {
+    let prev = P.ex.risk[0][1];
+    const lr = P.ex.readings.map((r, i) => { const now = P.ex.reading_risk[i], f = oddsOf(now) / oddsOf(prev); prev = now; return {h: r[0], f}; });
+    return {...P, off: clockOf(P.ex) - START, six: P.ex.six_am_h[0], lr, base: oddsOf(P.ex.risk[0][1])};
+  });
+  const T6 = 30 - START;
+  const clockStr = (c) => { const tot = Math.round(c * 60), h = Math.floor(tot / 60) % 24, mm = tot % 60, hh = h % 12 || 12; return `${hh}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  const hourStr = (c) => { const h = mod24(Math.round(c)), hh = h % 12 || 12; return h === 12 ? "noon" : `${hh} ${h < 12 ? "AM" : "PM"}`; };
+  const TINT_L = [[0, "#e2e8f2"], [5.2, "#e2e8f2"], [6, "#ece3ee"], [6.6, "#f9e6da"], [7.6, "#ffffff"], [15.6, "#ffffff"], [16.5, "#f9e6da"], [17.2, "#ece3ee"], [18.2, "#e2e8f2"], [24, "#e2e8f2"]];
+  const TINT_D = [[0, "#141a27"], [5.2, "#141a27"], [6, "#211c2a"], [6.6, "#29211d"], [7.6, "#0d0d0d"], [15.6, "#0d0d0d"], [16.5, "#29211d"], [17.2, "#211c2a"], [18.2, "#141a27"], [24, "#141a27"]];
+  const SKY = [[0, "#1b2645"], [5.2, "#1b2645"], [6, "#6d4a8a"], [6.6, "#ef8a5c"], [7.4, "#9fcdf2"], [15.7, "#9fcdf2"], [16.5, "#ef8a5c"], [17.2, "#6d4a8a"], [18.1, "#1b2645"], [24, "#1b2645"]];
+  const sun = (cx, cy, r) => `<g aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff4c2"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = k * Math.PI / 4; return `<line x1="${cx + Math.cos(a) * (r + 2)}" y1="${cy + Math.sin(a) * (r + 2)}" x2="${cx + Math.cos(a) * (r + 4.5)}" y2="${cy + Math.sin(a) * (r + 4.5)}" stroke="#fff4c2" stroke-width="1.4"/>`; }).join("")}</g>`;
+  const moon = (cx, cy, r) => `<g aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#f2eedd"/><circle cx="${cx + r * 0.55}" cy="${cy - r * 0.3}" r="${r * 0.85}" fill="#1b2645"/></g>`;
+  const ICON_SUN = `<svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="4.8" fill="#f0a500"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = k * Math.PI / 4; return `<line x1="${Math.cos(a) * 7}" y1="${Math.sin(a) * 7}" x2="${Math.cos(a) * 9.8}" y2="${Math.sin(a) * 9.8}" stroke="#f0a500" stroke-width="1.8" stroke-linecap="round"/>`; }).join("")}</svg>`;
+  const ICON_MOON = `<svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8" fill="#6d7fae"/><circle cx="4.4" cy="-2.4" r="6.8" fill="var(--bg)"/></svg>`;
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lerp = (keys, c) => { c = mod24(c); for (let i = 1; i < keys.length; i++) if (c <= keys[i][0]) { const [h0, a0] = keys[i - 1], [h1, a1] = keys[i], t = (c - h0) / ((h1 - h0) || 1), a = hex(a0), b = hex(a1); return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * t)).join(",")})`; } return keys[keys.length - 1][1]; };
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches); };
+  // [field, column in readings, scale low, scale high, label, short label for narrow charts]
+  const VITS = [["heart_rate", 1, 50, 90, "Heart rate", "Heart rate"], ["systolic_bp", 2, 74, 126, "Systolic BP", "Systolic"], ["diastolic_bp", 3, 60, 120, "Diastolic BP", "Diastolic"], ["temperature", 4, 36, 38, "Temperature", "Temp."]];
+  // Row labels in the left margin, right-aligned, centred on their row, on one or more lines
+  const rowLabel = (m, narrow, cy, lines) => { const fs = narrow ? 12 : 13, lh = fs * 1.15, y = cy + 4 - (lines.length - 1) * lh / 2; return `<text x="${m.l - 8}" y="${y}" text-anchor="end" style="font-size:${fs}px;fill:var(--ink-2)">${lines.map((t, n) => `<tspan x="${m.l - 8}" dy="${n ? lh : 0}">${t}</tspan>`).join("")}</text>`; };
+  const fig = $("#storyFig"), svg = document.createElementNS(NS, "svg"), scrub = $("#scrub"); fig.appendChild(svg);
+  scrub.min = 0; scrub.max = SPAN; scrub.step = 0.05;
+  let T = 0;
+
+  const panel = (P, y0, ph, x, W, m, narrow) => {
+    const hT = T - P.off, vitH = ph * 0.46, sh = (vitH - 9) / 4, evY = y0 + vitH + 6, evH = ph * 0.17, rY = evY + evH + 8, rH = y0 + ph - rY - 4;
+    const at = (h) => x(P.off + h), x0 = x(P.off), xEnd = x(SPAN), pw = W - m.l - m.r;
+    const all = P.ex.readings.filter((r) => P.off + r[0] <= SPAN), seen = all.filter((r) => r[0] <= hT);
+    let s = `<line x1="${m.l}" x2="${W - m.r}" y1="${y0}" y2="${y0}" stroke="var(--ink)" stroke-opacity=".28"/>`;
+    s += `<line x1="${x0}" x2="${x0}" y1="${y0}" y2="${y0 + ph}" stroke="var(--ink)" stroke-dasharray="2 3" stroke-opacity=".45"/>`;
+    VITS.forEach(([k, i, lo, hi, name, short], vi) => {
+      const sy = y0 + 4 + vi * (sh + 3), y = (v) => sy + sh - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * sh, z = ZONE[k];
+      s += `<rect x="${x0}" y="${y(z[1])}" width="${xEnd - x0}" height="${y(z[0]) - y(z[1])}" fill="var(--panel)" opacity="${isDark() ? .1 : .45}"/>`;
+      s += `<line x1="${x0}" x2="${xEnd}" y1="${y(z[1])}" y2="${y(z[1])}" stroke="var(--band-edge)" stroke-dasharray="2 2" stroke-width=".8"/><line x1="${x0}" x2="${xEnd}" y1="${y(z[0])}" y2="${y(z[0])}" stroke="var(--band-edge)" stroke-dasharray="2 2" stroke-width=".8"/>`;
+      s += rowLabel(m, narrow, sy + sh / 2, [narrow ? short : name]);
+      if (all.length > 1) s += `<path d="${all.map((r, n) => `${n ? "L" : "M"}${at(r[0]).toFixed(1)},${y(r[i]).toFixed(1)}`).join("")}" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".16"/>`;
+      if (seen.length > 1) s += `<path d="${seen.map((r, n) => `${n ? "L" : "M"}${at(r[0]).toFixed(1)},${y(r[i]).toFixed(1)}`).join("")}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>`;
+      seen.forEach((r) => { if (outside(k, r[i])) { const c = k === "temperature" ? "var(--readmit)" : "var(--calm)"; s += `<circle cx="${at(r[0])}" cy="${y(r[i])}" r="6" fill="none" stroke="${c}" stroke-width="2"/><circle cx="${at(r[0])}" cy="${y(r[i])}" r="2.6" fill="${c}"/>`; } });
+    });
+    const mid = evY + evH / 2, bar = (f) => Math.max(-1, Math.min(1, Math.log10(f) / 1.5)) * (evH / 2 - 1), bw = Math.max(2, Math.min(5, pw / SPAN * 0.32));
+    s += `<line x1="${x0}" x2="${xEnd}" y1="${mid}" y2="${mid}" stroke="var(--ink)" stroke-opacity=".35"/>` + rowLabel(m, narrow, mid, narrow ? ["Push on", "odds"] : ["Each reading's", "push on odds"]);
+    let labEnd = -1e9;
+    P.lr.forEach((e) => {
+      if (P.off + e.h > SPAN) return;
+      const hgt = bar(e.f), on = e.h <= hT;
+      s += `<rect x="${at(e.h) - bw / 2}" y="${hgt > 0 ? mid - hgt : mid}" width="${bw}" height="${Math.max(1, Math.abs(hgt))}" fill="${hgt > 0 ? "var(--readmit)" : "var(--calm)"}" opacity="${on ? 1 : .18}"/>`;
+      const lab = e.f < 1 ? "÷" + Math.round(1 / e.f) : "×" + Math.round(e.f);
+      if (on && Math.abs(Math.log10(e.f)) >= 1 && at(e.h) + 6 > labEnd + 4 && (labEnd = at(e.h) + 6 + lab.length * 7)) s += `<text x="${at(e.h) + 6}" y="${hgt > 0 ? mid - 2 : mid + Math.abs(hgt)}" style="fill:${hgt > 0 ? "var(--readmit)" : "var(--calm)"};font-weight:600">${lab}</text>`;
+    });
+    const yr = (p) => rY + rH - p * rH;
+    s += rowLabel(m, narrow, rY + rH / 2, narrow ? ["Risk of", "return"] : ["Readmission", "risk"]);
+    s += `<line x1="${x0}" x2="${xEnd}" y1="${yr(TH0)}" y2="${yr(TH0)}" stroke="var(--readmit)" stroke-dasharray="4 3" stroke-opacity=".8"/><line x1="${x0}" x2="${xEnd}" y1="${yr(0)}" y2="${yr(0)}" stroke="var(--ink)" stroke-opacity=".25"/>`;
+    const pts = P.ex.risk.filter(([h]) => P.off + h <= SPAN);
+    s += `<path d="${pts.map(([h, p], n) => `${n ? "L" : "M"}${at(h).toFixed(1)},${yr(p).toFixed(1)}`).join("")}" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".18"/>`;
+    const past = pts.filter(([h]) => h <= hT + 0.006);
+    if (past.length) s += `<path d="${past.map(([h, p], n) => `${n ? "L" : "M"}${at(h).toFixed(1)},${yr(p).toFixed(1)}`).join("")}L${at(past[past.length - 1][0])},${yr(0)}L${x0},${yr(0)}Z" fill="${P.color}" opacity=".18"/><path d="${past.map(([h, p], n) => `${n ? "L" : "M"}${at(h).toFixed(1)},${yr(p).toFixed(1)}`).join("")}" fill="none" stroke="${P.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const ran = hT >= P.six, r6 = riskOf(P.ex, P.six);
+    if (ran) s += `<circle cx="${at(P.six)}" cy="${yr(r6)}" r="5.5" fill="${r6 >= TH0 ? "var(--readmit)" : "var(--panel)"}" stroke="${r6 >= TH0 ? "var(--readmit)" : "var(--ink)"}" stroke-width="2"/>`;
+    const gx = W - m.r + (narrow ? 8 : 14), rNow = hT < 0 ? null : riskOf(P.ex, Math.min(hT, P.ex.discharge_h)), mult = rNow == null ? 1 : oddsOf(rNow) / P.base;
+    // Right-hand readouts, stacked top to bottom so they never collide. Each sits level with its chart row when there is room;
+    // when the panel is short, optional lines drop out (odds first, then the outcome line) before anything overlaps.
+    // "Patient 1" must fit the gutter: shrink the name until it does (about 0.6em per character in Archivo heavy)
+    const avail = W - gx - 4, sm = narrow ? 12 : 13, nameF = Math.min(narrow ? 17 : 22, avail / (P.name.length * 0.6)), bot = y0 + ph - 2;
+    const MA = 0.92, MD = 0.24, DA = 0.92, DD = 0.24; // text box above/below the baseline, per px of font size (Archivo)
+    const fit = (sub, odds, big) => {
+      const o = {big}; let cur = y0 + 2;
+      o.name = cur + nameF * DA; cur = o.name + nameF * DD;
+      if (sub) { o.sub = cur + 1 + sm * MA; cur = o.sub + sm * MD; if (narrow) { o.sub2 = cur + 1 + sm * MA; cur = o.sub2 + sm * MD; } }
+      if (odds) { o.odds = Math.max(cur + 6 + 11 * MA, evY + evH / 2 + 4); o.odds2 = o.odds + 11 * (MA + MD) + 1; cur = o.odds2 + 11 * MD; }
+      const lo = cur + 6 + big * MA, hi = bot - (big * MD + 1 + sm * (MA + MD) + (ran ? 26 : 0));
+      if (lo > hi) return null;
+      o.risk = Math.min(hi, Math.max(lo, rY + rH * 0.45)); o.lab = o.risk + big * MD + 1 + sm * MA;
+      if (ran) o.badge = Math.max(o.lab + sm * MD + 6, y0 + ph - 24);
+      return o;
+    };
+    const big0 = narrow ? 22 : 34, L = fit(true, !narrow, big0) || fit(true, false, big0) || fit(false, false, big0) || fit(false, false, big0 * 0.7);
+    const riskCol = rNow != null && rNow >= TH0 ? "var(--readmit)" : "var(--ink)", riskTxt = rNow == null ? "–" : pct(rNow);
+    if (!L) { // very short panel (a phone on its side): name and risk on one line
+      const f = Math.max(8, Math.min(18, (ph - 4) / (MA + MD), (avail - 6) / (P.name.length * 0.6 + 4 * 0.6))), yb = y0 + 2 + f * MA;
+      s += `<text class="gut" x="${gx}" y="${yb}" style="font:800 ${f}px var(--f-display);fill:${P.color}">${P.name}</text><text class="gut" x="${gx + P.name.length * f * 0.6 + 6}" y="${yb}" style="font:800 ${f}px var(--f-num);fill:${riskCol}">${riskTxt}</text>`;
+    } else {
+      const oddsLab = mult >= 1 ? "×" + (mult < 10 ? mult.toFixed(1) : Math.round(mult).toLocaleString()) : "÷" + Math.round(1 / mult).toLocaleString();
+      s += `<text class="gut" x="${gx}" y="${L.name}" style="font:800 ${nameF}px var(--f-display);fill:${P.color}">${P.name}</text>`;
+      if (L.sub) s += narrow
+        ? `<text class="gut" x="${gx}" y="${L.sub}" style="font-size:12px">Age ${P.ex.age}</text><text class="gut" x="${gx}" y="${L.sub2}" style="font-size:12px">${P.ex.readmit ? "Returns" : "No return"}</text>`
+        : `<text class="gut" x="${gx}" y="${L.sub}" style="font-size:13px">Age ${P.ex.age}, ${P.ex.readmit ? "will return" : "won't return"}</text>`;
+      if (L.odds) s += `<text class="gut" x="${gx}" y="${L.odds}" style="font-size:13px;fill:var(--ink)">Odds ${oddsLab}</text><text class="gut" x="${gx}" y="${L.odds2}" style="font-size:13px">since arrival</text>`;
+      s += `<text class="gut" x="${gx}" y="${L.risk}" style="font:800 ${L.big}px var(--f-num);fill:${riskCol}">${riskTxt}</text>`;
+      s += `<text class="gut" x="${gx}" y="${L.lab}" style="font-size:${sm}px">Risk now</text>`;
+      if (ran) { const on = r6 >= TH0, lab = narrow ? (on ? "Flagged" : "Cleared") : (on ? "Flagged 6AM" : "Cleared 6AM"), wdt = narrow ? 62 : 100; s += `<rect class="gut" x="${gx}" y="${L.badge}" width="${wdt}" height="20" fill="${on ? "var(--readmit)" : "none"}" stroke="${on ? "var(--readmit)" : "var(--rule)"}"/><text x="${gx + wdt / 2}" y="${L.badge + 14}" text-anchor="middle" style="font:700 ${narrow ? 11 : 12}px var(--f-num);fill:${on ? "#fff" : "var(--ink-2)"}">${lab}</text>`; }
+    }
+    if (hT < 0) s += `<text x="${x0 + 6}" y="${y0 + ph / 2}" style="fill:var(--ink-2)">arrives ${clockStr(START + P.off)}</text>`;
+    return s;
+  };
+
+  const draw = () => {
+    const W = fig.clientWidth, H = fig.clientHeight; if (W < 10) return;
+    const narrow = W < 560, dark = isDark(), m = {l: narrow ? 70 : 104, r: narrow ? 74 : 132, t: 34, b: 24}, gapP = narrow ? 10 : 16;
+    const pw = W - m.l - m.r, x = (t) => m.l + t / SPAN * pw, ph = (H - m.t - m.b - gapP) / 2;
+    const N = SPAN * 4, stops = (keys) => Array.from({length: N + 1}, (_, i) => `<stop offset="${(i / N).toFixed(4)}" stop-color="${lerp(keys, START + i / 4)}"/>`).join("");
+    let s = `<defs><linearGradient id="tintG" x1="0" x2="1" y1="0" y2="0">${stops(dark ? TINT_D : TINT_L)}</linearGradient><linearGradient id="skyG" x1="0" x2="1" y1="0" y2="0">${stops(SKY)}</linearGradient></defs>`;
+    // The sky over the night: sun in the afternoon and morning, moon at midnight, sunset and sunrise named where there is room
+    s += `<rect x="${m.l}" y="3" width="${pw}" height="22" rx="4" fill="url(#skyG)"/>`;
+    for (let c = Math.ceil(START); c <= START + SPAN; c++) { const cc = mod24(c), xx = x(c - START); if (cc === 14 || cc === 10) s += sun(Math.min(Math.max(xx, m.l + 11), m.l + pw - 11), 14, 4.5); if (cc === 0) s += moon(xx, 14, 6); if (!narrow && cc === 17) s += `<text x="${xx}" y="18.5" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:600">sunset</text>`; if (!narrow && cc === 7) s += `<text x="${xx}" y="18.5" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:600">sunrise</text>`; }
+    s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${H - m.t - m.b}" fill="url(#tintG)"/>`;
+    // Hour gridlines every 2, 4 or 6 hours, whichever leaves room for the labels; none crowding the 6AM run label
+    const step = [2, 4, 6].find((k) => k * pw / SPAN >= 52) || 6;
+    for (let c = Math.ceil(START); c <= START + SPAN; c++) {
+      const cc = mod24(c); if (cc % step || c - START < 0.5) continue;
+      const xx = x(c - START), label = Math.abs(xx - x(T6)) < 46 ? "" : `<text x="${xx}" y="${H - 7}" text-anchor="middle">${hourStr(c)}</text>`;
+      s += `<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-opacity=".07"/>${label}`;
+    }
+    s += `<line x1="${x(T6)}" x2="${x(T6)}" y1="${m.t - 4}" y2="${H - m.b}" stroke="var(--six)" stroke-width="3"/><text x="${x(T6)}" y="${H - 7}" text-anchor="middle" style="fill:var(--ink);font-weight:800">6AM run</text>`;
+    PTS.forEach((P, pi) => { s += panel(P, m.t + pi * (ph + gapP), ph, x, W, m, narrow); });
+    s += `<rect x="${x(T)}" y="${m.t}" width="${Math.max(0, x(SPAN) - x(T))}" height="${H - m.t - m.b}" fill="var(--bg)" opacity=".5"/>`;
+    s += `<line x1="${x(T)}" x2="${x(T)}" y1="${m.t - 2}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+    $("#clockH").innerHTML = `${clockStr(START + T)}<span class="ic">${night(START + T) ? ICON_MOON : ICON_SUN}</span>`;
+    $("#clockR").textContent = `Readings so far: Patient 1, ${A.readings.filter((r) => r[0] <= T - PTS[0].off).length}; Patient 2, ${B.readings.filter((r) => r[0] <= T - PTS[1].off).length}`;
+    scrub.style.marginLeft = (m.l - 9) + "px"; scrub.style.width = (pw + 18) + "px";
+    scrub.value = T; scrub.style.setProperty("--p", (T / SPAN * 100).toFixed(2) + "%"); scrub.setAttribute("aria-valuetext", clockStr(START + T));
+  };
+
+  const tellB = B.readings.find((r) => outside("heart_rate", r[1])), tellI = B.readings.indexOf(tellB), cut = PTS[1].lr[tellI].f;
+  const steps = [
+    {at: PTS[0].off, T: PTS[1].off + 0.1, t: "Both reach the ED", html: `<span class="who-a">Patient 1</span>, ${A.age}, arrives at ${clockStr(START + PTS[0].off)}; <span class="who-b">Patient 2</span>, ${B.age}, at ${clockStr(START + PTS[1].off)}. Patient 1 will be back within 30 days, Patient 2 won't. The model doesn't know that.`},
+    {at: 17 - START, T: 17 - START + 0.3, t: "Vitals come in", html: `About one reading an hour. The bars under each patient show how much each reading moved the odds: <b style="color:var(--readmit)">up</b> toward readmission or <b style="color:var(--calm)">down</b> away.`},
+    {at: PTS[1].off + tellB[0], T: PTS[1].off + tellB[0] + 0.3, t: "One reading clears Patient 2", html: `Heart rate reads <b>${tellB[1]}</b>, outside the band. No patient who came back had a reading there in the training months, so that one reading cuts the odds ${Math.round(1 / cut)}-fold, and the risk drops to <b>${pct(riskOf(B, tellB[0] + 0.5))}</b>.`},
+    {at: 24 - START, T: 24 - START, t: "Patient 1's risk climbs", html: `Every reading lands inside the band, and almost every one pushes the odds up. The risk is <b>${pct(riskOf(A, 24 - START - PTS[0].off))}</b> while the ward sleeps.`},
+    {at: T6, T: T6 + 0.1, t: "The 6AM run", html: `<span class="who-a">Patient 1</span> is flagged at <b>${pct(riskOf(A, A.six_am_h[0]))}</b> and goes on the 7AM worklist. <span class="who-b">Patient 2</span> is cleared at <b>${pct(riskOf(B, B.six_am_h[0]))}</b>.`},
+  ];
+  $("#steps").innerHTML = steps.map((st, i) => `<li><button type="button" class="st" data-i="${i}" aria-pressed="${i === 0}"><time>${clockStr(START + st.at)}</time><span class="tt">${st.t}</span><span class="tx">${st.html}</span></button></li>`).join("");
+  const stepBtns = [...document.querySelectorAll("#steps .st")];
+  let shown = 0;
+  const mark = (i) => { if (i === shown) return; shown = i; stepBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i))); };
+  const markAt = (t) => { let k = 0; steps.forEach((st, i) => { if (st.at <= t + 0.01) k = i; }); mark(k); };
+  let target = 0, raf = 0;
+  const tick = () => { const d = target - T; if (Math.abs(d) < 0.02) { T = target; draw(); raf = 0; return; } T += Math.sign(d) * Math.min(Math.abs(d), 0.3); draw(); raf = requestAnimationFrame(tick); };
+  const go = (t) => { target = t; if (reduce) { T = t; draw(); return; } if (!raf) raf = requestAnimationFrame(tick); };
+  // Play runs the clock from the first arrival to the end of the chart in about 16 seconds
+  const playBtn = $("#play"), FIRST = PTS[0].off - 0.15;
+  let playing = false, last = 0;
+  const stop = () => { playing = false; playBtn.setAttribute("aria-pressed", "false"); playBtn.textContent = T >= SPAN - 0.05 ? "Play again" : "Play the night"; };
+  const frame = (ts) => {
+    if (!playing) return;
+    const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+    T = target = Math.min(SPAN, T + dt * (SPAN - FIRST) / 16); draw(); markAt(T);
+    if (T >= SPAN) { stop(); return; }
+    requestAnimationFrame(frame);
+  };
+  const play = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (T >= SPAN - 0.05 || T < FIRST) T = FIRST; playing = true; last = 0; playBtn.setAttribute("aria-pressed", "true"); playBtn.textContent = "Pause"; requestAnimationFrame(frame); };
+  playBtn.addEventListener("click", () => { if (playing) stop(); else play(); });
+  $("#steps").addEventListener("click", (e) => { const b = e.target.closest(".st"); if (!b) return; if (playing) stop(); const i = +b.dataset.i; mark(i); go(steps[i].T); });
+  scrub.addEventListener("input", () => {
+    if (playing) stop();
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    T = target = +scrub.value; draw(); markAt(T);
+  });
+  const storyRO = new ResizeObserver(draw); storyRO.observe(fig);
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw); } catch (e) { /* older browsers */ }
+  T = target = steps[0].T; draw();
+  // The night plays once on its own when the page opens on this tab
+  if (!reduce && !$("#p-night").hidden && !location.hash.slice(1)) { T = FIRST; draw(); markAt(T); setTimeout(() => { if (!playing && T === FIRST) play(); }, 700); }
+
+  const R = D.vital_ranges, scaleOf = {heart_rate: [50, 90], systolic_bp: [75, 125], diastolic_bp: [60, 120], temperature: [36.0, 38.0]};
+  $("#bands").innerHTML = Object.keys(VLAB).map((k) => {
+    const [lo, hi] = scaleOf[k], P = (v) => ((v - lo) / (hi - lo) * 100).toFixed(2) + "%", Wd = (a, b) => ((b - a) / (hi - lo) * 100).toFixed(2) + "%";
+    const nr = R.not_readmitted[k], rd = R.readmitted[k], z = ZONE[k], up = k === "temperature";
+    return `<div class="brow"><div class="nm">${VLAB[k][0]}<span>${VLAB[k][1]}</span></div><div class="btrack"><span class="z" style="left:${P(z[0])};width:${Wd(z[0], z[1])}"></span><span class="bar" style="top:9px;background:var(--calm);left:${P(nr[0])};width:${Wd(nr[0], nr[1])}"></span><span class="bar" style="top:23px;background:var(--readmit);left:${P(rd[0])};width:${Wd(rd[0], rd[1])}"></span><span class="tk" style="left:${P(z[0])}">${z[0]}</span><span class="tk" style="left:${P(z[1])}">${z[1]}</span></div><div class="tell">Outside means <b style="color:${up ? "var(--readmit)" : "var(--calm)"}">${up ? "readmitted" : "not readmitted"}</b></div></div>`;
+  }).join("");
+}
+
+/* ---------- beeswarm: everyone's first 6AM score, with a noon toggle ---------- */
+{
+  const box = $("#swarm"), svg = document.createElementNS(NS, "svg"); box.appendChild(svg);
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+  const p1 = D.examples.find((e) => e.label === "p1").id, p2 = D.examples.find((e) => e.label === "p2").id;
+  const P = V.map((v) => {
+    const r = v.rows[0], rechecked = inBand(r.risk) && v.noon != null;
+    const six = {x: r.readings, y: r.risk}, noon = rechecked ? {x: v.noonReadings, y: v.noon} : six;
+    return {v, six, noon, rechecked, wrong6: (r.risk >= TH0) !== v.readmit, wrongN: (noon.y >= TH0) !== v.readmit};
+  });
+  const maxX = Math.max(...P.map((p) => Math.max(p.six.x, p.noon.x)));
+  let mode = "six", layout = {six: null, noon: null}, small = false;
+  const PAD_TOP = 3, PAD_BOT = 9;
+  const core = (Hh, m, d) => { const top = m.t + PAD_TOP * d, bot = Hh - m.b - PAD_BOT * d; return {top, bot, rows: Math.max(2, Math.floor((bot - top) / d) + 1)}; };
+  const pack = (key, W, Hh, m, r) => {
+    const cols = maxX + 1, colW = (W - m.l - m.r) / cols, d = r * 2 + 1.2, cap = Math.max(1, Math.floor(colW / d)), c0 = core(Hh, m, d);
+    const rowsN = c0.rows + PAD_TOP + PAD_BOT, occ = {}, pos = new Map();
+    const order = [...P].sort((a, b) => Math.abs(b[key].y - 0.5) - Math.abs(a[key].y - 0.5));
+    order.forEach((p) => {
+      const c = p[key].x, want = PAD_TOP + Math.round((1 - p[key].y) * (c0.rows - 1)), outward = p[key].y >= 0.5 ? -1 : 1;
+      for (let k = 0; k < rowsN * 2; k++) {
+        const extreme = p[key].y < 0.08 || p[key].y > 0.92;
+        const rr = Math.max(0, Math.min(rowsN - 1, want + (extreme ? outward * k : (k === 0 ? 0 : (k % 2 ? outward : -outward) * Math.ceil(k / 2)))));
+        const kc = c + ":" + rr, used = occ[kc] || 0;
+        if (used < cap) {
+          occ[kc] = used + 1;
+          const slot = used === 0 ? 0 : (used % 2 ? -1 : 1) * Math.ceil(used / 2);
+          pos.set(p, {cx: m.l + (c + 0.5) * colW + slot * d, cy: m.t + rr * d});
+          return;
+        }
+      }
+      pos.set(p, {cx: m.l + (c + 0.5) * colW, cy: m.t + want * d});
+    });
+    return pos;
+  };
+  const radius = () => small ? 2.4 : 3.4;
+  const draw = () => {
+    const W = box.clientWidth, Hh = box.clientHeight; if (W < 10) return;
+    small = W < 600;
+    const m = {l: 54, r: 14, t: 30, b: 46}, r = radius();
+    layout.six = pack("six", W, Hh, m, r); layout.noon = pack("noon", W, Hh, m, r);
+    const d = r * 2 + 1.2, c0 = core(Hh, m, d), cols = maxX + 1, colW = (W - m.l - m.r) / cols, xEdge = (c) => m.l + c * colW;
+    const yRisk = (p) => m.t + (PAD_TOP + (1 - p) * (c0.rows - 1)) * d;
+    let s = `<rect x="${xEdge(0)}" y="${m.t - 6}" width="${colW * (RC.errors_max_readings + 1)}" height="${Hh - m.t - m.b + 12}" fill="var(--readmit-soft)" opacity=".7"/>`;
+    s += `<text x="${xEdge(0)}" y="${m.t - 12}" style="fill:var(--readmit);font-weight:700">0–${RC.errors_max_readings} readings</text>`;
+    [0, 0.5, 1].forEach((v) => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yRisk(v)}" y2="${yRisk(v)}" stroke="var(--rule)"/><text x="${m.l - 8}" y="${yRisk(v) + 4}" text-anchor="end">${v * 100}%</text>`; });
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yRisk(TH0)}" y2="${yRisk(TH0)}" stroke="var(--readmit)" stroke-dasharray="4 3"/><text x="${W - m.r}" y="${yRisk(TH0) - 5}" text-anchor="end" style="fill:var(--readmit)">flag above ${pct(TH0)}</text>`;
+    for (let c = 0; c <= maxX; c += (small ? 5 : 2)) s += `<text x="${xEdge(c) + colW / 2}" y="${Hh - m.b + 18}" text-anchor="middle">${c}</text>`;
+    s += `<text x="${(m.l + W - m.r) / 2}" y="${Hh - 8}" text-anchor="middle" style="fill:var(--ink-2)">vitals readings available when scored →</text>`;
+    s += `<text x="14" y="${m.t + (Hh - m.t - m.b) / 2}" transform="rotate(-90 14 ${m.t + (Hh - m.t - m.b) / 2})" text-anchor="middle" style="fill:var(--ink-2)">risk score →</text>`;
+    P.forEach((p, i) => { s += `<circle data-i="${i}" fill="${p.v.readmit ? "var(--readmit)" : "var(--calm-soft)"}"/>`; });
+    s += `<g id="lbls"></g>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.innerHTML = s;
+    update();
+  };
+  const update = () => {
+    const cur = layout[mode]; if (!cur) return;
+    const r = radius();
+    svg.querySelectorAll("circle[data-i]").forEach((el) => { const p = P[+el.dataset.i], q = cur.get(p), wrong = mode === "six" ? p.wrong6 : p.wrongN;
+      el.style.cx = q.cx.toFixed(1) + "px"; el.style.cy = q.cy.toFixed(1) + "px"; el.setAttribute("r", wrong ? r + 1.6 : r); el.setAttribute("stroke", wrong ? "var(--ink)" : "none"); el.setAttribute("stroke-width", wrong ? 2 : 0); });
+    const g = svg.querySelector("#lbls");
+    if (g) g.innerHTML = mode !== "six" ? "" : [[p1, "Patient 1", "var(--readmit)"], [p2, "Patient 2", "var(--calm)"]].map(([id, nm, c]) => {
+      const p = P.find((pp) => pp.v.id === id); if (!p) return ""; const q = cur.get(p), dy = p.v.readmit ? 30 : -30;
+      return `<line x1="${q.cx}" y1="${q.cy}" x2="${q.cx + 24}" y2="${q.cy + dy}" stroke="var(--ink)"/><text x="${q.cx + 28}" y="${q.cy + dy + 5}" style="fill:${c};font:800 15px var(--f-body);paint-order:stroke;stroke:var(--bg);stroke-width:4px">${nm}</text>`;
+    }).join("");
+    const fa = P.filter((p) => !p.v.readmit && (mode === "six" ? p.six.y : p.noon.y) >= TH0).length, late = P.filter((p) => p.v.readmit && (mode === "six" ? p.six.y : p.noon.y) < TH0).length;
+    $("#tally").innerHTML = `<span><b>${fa}</b>false alarms</span><span><b>${late}</b>readmissions missed on day one</span>`;
+    $("#swarmTitle").textContent = mode === "six" ? "Every wrong first score came from a patient with few readings" : `Re-scoring the ${NOON.rechecks} unsure patients at noon empties the middle`;
+    $("#swarmLine").textContent = mode === "six" ? `In the test months every wrong call sits in the shaded zone, 0–${RC.errors_max_readings} readings (validation months: 0–${RCV.errors_max_readings}).` : `By noon they have about six more readings each. False alarms ${STAY.faPatients} → ${fa}; misses ${NR - STAY.first} → ${late}.`;
+  };
+  document.querySelectorAll(".toggle button").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.k; document.querySelectorAll(".toggle button").forEach((x) => x.setAttribute("aria-pressed", x === b)); update(); }));
+  new ResizeObserver(draw).observe(box);
+  svg.addEventListener("pointermove", (e) => {
+    const c = e.target.closest("circle[data-i]"); if (!c) { tip.hidden = true; return; }
+    const p = P[+c.dataset.i], q = mode === "six" ? p.six : p.noon, rect = box.getBoundingClientRect();
+    tip.innerHTML = `Patient ${esc(p.v.id)} · ${p.v.readmit ? "readmitted" : "not readmitted"}<br>${q.x} readings · risk ${pct(q.y)}${(mode === "six" ? p.wrong6 : p.wrongN) ? " · wrong call" : ""}`;
+    tip.hidden = false; const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    tip.style.left = (x + 14 + tip.offsetWidth > rect.width ? x - 14 - tip.offsetWidth : x + 14) + "px"; tip.style.top = Math.max(0, y - 40) + "px";
+  });
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; });
+  $("#swarmEyebrow").textContent = `All ${NV} test patients at their first 6AM run. Dots at 0% and 100% stack outward.`;
+}
+
+/* ---------- timing: when the first 6AM run came, against when the score became sure ---------- */
+{
+  // A stay's score is "sure" from the first hour after which it never again sits on the wrong side of the cutoff
+  const sureAt = (g) => { let last = -1; g.risk.forEach((r, h) => { if (r != null && (g.readmit ? r < TH0 : r >= TH0)) last = h; }); return last + 1; };
+  const S = D.grid.map((g) => ({g, x: g.six, y: sureAt(g)})).map((p) => ({...p, early: p.x < p.y}));
+  const R = S.filter((p) => p.g.readmit), N = S.filter((p) => !p.g.readmit), early = S.filter((p) => p.early);
+  const wrongEarly = early.filter((p) => p.g.error).length, wrongLate = S.filter((p) => !p.early && p.g.error).length, maxY = Math.max(...S.map((p) => p.y));
+  const hrs = (v) => (v === 1 ? "1 hour" : `${v} hours`);
+  $("#timeFigs").innerHTML = [[`${median(R.map((p) => p.y))} h`, `Median time until a readmitted patient's score is sure (${hrs(median(N.map((p) => p.y)))} for the rest).`, ""], [`${maxY} h`, "The longest any stay took. The first 6AM run comes anywhere from 0 to 24 hours after arrival.", ""], [`${wrongEarly} of ${early.length}`, `Stays scored before their score was sure that got a wrong first call. ${wrongLate ? wrongLate + " of" : "None of"} the other ${S.length - early.length}.`, "hot"]]
+    .map(([b, t, c]) => `<div><b class="${c}">${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
+  const fixed = early.filter((p) => p.x + 6 >= p.y).length;
+  $("#timeNote").innerHTML = `<b>Why the noon re-check works.</b> It comes 6 hours after the run. By then the score was sure for ${fixed === early.length ? "all " + fixed : fixed + " of the " + early.length} stays scored too early.`;
+  $("#timeDeck").textContent = `Each dot is one stay: all ${R.length} readmitted in the test months and a random ${N.length} of the ${NV - NR} who weren't. Across: hours from arrival to the first 6AM run. Up: hours until the score settled on the right side of the ${pct(TH0)} cutoff for good.`;
+  const box = $("#timing"), svg = document.createElementNS(NS, "svg"); box.appendChild(svg);
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+  const XM = 24, YM = maxY + 1, PLAY_S = 9;
+  // mode: "six" scores each stay at its first 6AM run; "noon" scores the stays caught too early again 6 hours later
+  // t: hours since arrival shown so far; a stay appears once its run has happened (t >= its run time)
+  let mode = "six", t = XM, playing = false, played = false, last = 0, geo = null, layout = {six: null, noon: null};
+  const xOf = (p, md) => md === "noon" && p.early ? p.x + 6 : p.x;
+  const wrongIn = (p, md) => p.g.error && !(md === "noon" && p.early);
+  const pack = (md, x, yMid, rowH, d, r) => {
+    const out = new Map();
+    for (let k = 0; k < YM; k++) {
+      const row = S.filter((p) => p.y === k).sort((a, b) => xOf(a, md) - xOf(b, md)), placed = [], room = Math.max(0, Math.floor((rowH / 2 - r) / d));
+      row.forEach((p) => {
+        const cx = x(xOf(p, md)); let cy = yMid(k);
+        for (let n = 0; n <= room * 2; n++) { const c = yMid(k) + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * d; if (placed.every((q) => (q.cx - cx) ** 2 + (q.cy - c) ** 2 >= d * d)) { cy = c; break; } }
+        placed.push({cx, cy}); out.set(p, {cx, cy});
+      });
+    }
+    return out;
+  };
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight; if (W < 10) return;
+    const narrow = W < 520, r = narrow ? 3.2 : 4.2, d = r * 2 + 1.5, m = {l: narrow ? 44 : 56, r: 12, t: 22, b: 46};
+    const x = (v) => m.l + Math.min(v, XM + 0.4) / XM * (W - m.l - m.r), rowH = (H - m.t - m.b) / YM, yMid = (k) => H - m.b - (k + 0.5) * rowH, yTop = (k) => H - m.b - (k + 1) * rowH;
+    geo = {x, m, H, r};
+    layout.six = pack("six", x, yMid, rowH, d, r); layout.noon = pack("noon", x, yMid, rowH, d, r);
+    // the zone where the run came before the score was sure: a staircase, row k shaded from 0 to k hours
+    let edge = `M${x(0)},${H - m.b}`; for (let k = 0; k < YM; k++) edge += `L${x(k)},${yTop(k) + rowH}L${x(k)},${yTop(k)}`;
+    let s = `<path d="${edge}L${x(0)},${yTop(YM - 1)}Z" fill="var(--readmit-soft)"/><path d="${edge}" fill="none" stroke="var(--readmit)" stroke-dasharray="4 3"/>`;
+    for (let k = 0; k < YM; k++) { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yTop(k) + rowH}" y2="${yTop(k) + rowH}" stroke="var(--rule)"/>`; if (YM < 14 || k % 2 === 0) s += `<text x="${m.l - 8}" y="${yMid(k) + 4}" text-anchor="end">${k} h</text>`; }
+    for (let h = 0; h <= XM; h += narrow ? 6 : 2) s += `<text x="${x(h)}" y="${H - m.b + 18}" text-anchor="middle">${h}${h === 0 ? "" : " h"}</text>`;
+    s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">hours from arrival to the first 6AM run →</text>`;
+    s += `<text x="12" y="${(m.t + H - m.b) / 2}" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" text-anchor="middle">hours until the score is sure →</text>`;
+    s += `<g id="sweep"><line y1="${m.t - 6}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1.5"/><text y="${m.t - 9}" text-anchor="middle" style="fill:var(--ink);font-weight:800"></text></g>`;
+    const cur = layout[mode];
+    S.forEach((p, i) => { const q = cur.get(p); s += `<circle data-i="${i}" cx="${q.cx.toFixed(1)}" cy="${q.cy.toFixed(1)}" r="${r}" fill="${p.g.readmit ? "var(--readmit)" : "var(--calm-soft)"}" stroke-width="2"/>`; });
+    s += `<text x="${x(YM - 1) + 10}" y="${yMid(YM - 1) + 5}" style="fill:var(--readmit);font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px">${narrow ? "← too early" : "← 6AM run came before the score was sure"}</text>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+    update(false);
+    if (!played && !reduce) { played = true; setTimeout(play, 500); }
+  };
+  const update = (pop) => {
+    if (!geo) return;
+    const cur = layout[mode], {x, r} = geo;
+    let shown = 0, wrong = 0;
+    svg.querySelectorAll("circle[data-i]").forEach((el) => {
+      const p = S[+el.dataset.i], q = cur.get(p), on = p.x <= t, bad = wrongIn(p, mode);
+      if (on) { shown++; if (bad) wrong++; }
+      if (pop && on && el.style.opacity === "0") { el.classList.remove("pop"); void el.getBBox(); el.classList.add("pop"); }
+      el.style.opacity = on ? "1" : "0";
+      el.style.cx = q.cx.toFixed(1) + "px"; el.style.cy = q.cy.toFixed(1) + "px";
+      el.setAttribute("r", bad ? r + 1.6 : r); el.setAttribute("stroke", bad ? "var(--ink)" : "none");
+    });
+    const sw = svg.querySelector("#sweep"), sweeping = t < XM;
+    sw.style.display = sweeping ? "" : "none";
+    if (sweeping) { sw.querySelector("line").setAttribute("x1", x(t)); sw.querySelector("line").setAttribute("x2", x(t)); const tx = sw.querySelector("text"); tx.setAttribute("x", x(t)); tx.textContent = `Hour ${Math.floor(t)}`; }
+    $("#timeTally").innerHTML = `<span><b style="color:var(--ink)">${shown}</b>stays scored</span><span><b>${wrong}</b>wrong ${wrong === 1 ? "call" : "calls"}</span>`;
+    $("#timeLine").textContent = sweeping ? (t < maxY ? "Runs this soon after arrival can catch a score before it's sure." : `After ${maxY} hours every score is sure, so every run from here on is right.`)
+      : mode === "six" ? "Every wrong call sits in the shaded zone, where the 6AM run beat the score." : `Scored again 6 hours later, all ${early.length} early stays land past the line, and every call is right.`;
+  };
+  const setMode = (md) => { mode = md; document.querySelectorAll("#timeMode button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === md))); };
+  const playBtn = $("#timePlay");
+  const stop = () => { playing = false; playBtn.setAttribute("aria-pressed", "false"); playBtn.textContent = "Play again"; };
+  const frame = (ts) => {
+    if (!playing) return;
+    const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+    t = Math.min(XM, t + dt * XM / PLAY_S); update(true);
+    if (t >= XM) { stop(); return; }
+    requestAnimationFrame(frame);
+  };
+  const play = () => { setMode("six"); t = 0; update(false); playing = true; last = 0; playBtn.setAttribute("aria-pressed", "true"); playBtn.textContent = "Pause"; requestAnimationFrame(frame); };
+  playBtn.addEventListener("click", () => { if (playing) stop(); else if (t >= XM) play(); else { playing = true; last = 0; playBtn.setAttribute("aria-pressed", "true"); playBtn.textContent = "Pause"; requestAnimationFrame(frame); } });
+  $("#timeMode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (playing) stop(); t = XM; setMode(b.dataset.k); update(false); });
+  const timingRO = new ResizeObserver(draw); timingRO.observe(box);
+  svg.addEventListener("pointermove", (e) => {
+    const c = e.target.closest("circle[data-i]"); if (!c || c.style.opacity === "0") { tip.hidden = true; return; }
+    const p = S[+c.dataset.i], rect = box.getBoundingClientRect(), xr = xOf(p, mode);
+    tip.innerHTML = `Stay ${esc(p.g.id)}, ${p.g.readmit ? "readmitted" : "not readmitted"}<br>${mode === "noon" && p.early ? "Re-scored" : "First 6AM run"} ${xr.toFixed(1)} h after arrival<br>Score sure after ${hrs(p.y)}${wrongIn(p, mode) ? "<br>Wrong call" : ""}`;
+    tip.hidden = false; const tx = e.clientX - rect.left, ty = e.clientY - rect.top;
+    tip.style.left = (tx + 14 + tip.offsetWidth > rect.width ? tx - 14 - tip.offsetWidth : tx + 14) + "px"; tip.style.top = Math.max(0, ty - 60) + "px";
+  });
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; });
+}
+
+/* ---------- root cause: fishbone, five whys, policies ---------- */
+const POLICIES = [["stay", "Flag stays on"], ["daily", "Re-check daily"], ["noon", "Noon re-check when unsure"]];
+const state = {policy: "noon", th: TH0, show: "all", day: 0};
+let current = summarize(state.policy, state.th);
+function renderPolicies() {
+  $("#thLabel").textContent = `${Math.round(state.th * 100)}%` + (Math.abs(state.th - TH0) < 0.006 ? " (break-even)" : "");
+  $("#policyTable tbody").innerHTML = POLICIES.map(([k, t]) => { const s = k === state.policy ? current.s : summarize(k, state.th).s;
+    return `<tr class="${k === state.policy ? "sel" : ""}"><td data-l="Policy"><b>${t}</b>${k === "noon" ? `<span class="sub">${s.rechecks} noon re-checks</span>` : ""}</td><td data-l="Caught" class="n">${s.caught} / ${NR}</td><td data-l="Caught day one" class="n">${s.first}</td><td data-l="Missed" class="n">${s.missed}</td><td data-l="False-alarm patients" class="n">${s.faPatients}</td><td data-l="False-alarm days" class="n">${s.faDays}</td><td data-l="Median warning" class="n">${s.warn == null ? "—" : s.warn.toFixed(1) + " d"}</td></tr>`; }).join("");
+}
+{
+  const firstRows = V.map((v) => ({v, r: v.rows[0]}));
+  const errs = firstRows.filter(({v, r}) => (r.risk >= TH0) !== v.readmit), fa = errs.filter(({v}) => !v.readmit), mi = errs.filter(({v}) => v.readmit);
+  const rng = (a) => `${pct(Math.min(...a))}–${pct(Math.max(...a))}`, medR = median(errs.map(({r}) => r.readings)), byR = RC.by_readings;
+  const live = D.loop_log.filter((r) => r.as_of >= "2012-05-01" && r.champion_live_auc != null).map((r) => r.champion_live_auc), liveRange = `${f3(Math.min(...live))}–${f3(Math.max(...live))}`;
+  const BONES = [
+    {cat: "Measurement", top: true, causes: [
+      {t: "Few vitals at the first 6AM", why: "the first run comes 0–24 h after arrival", v: "confirmed", ev: `Found on the validation months (all ${RCV.errors} errors had ${RCV.errors_max_readings} or fewer readings), confirmed on test: all ${errs.length} errors had ${RC.errors_max_readings} or fewer (median ${medR}). With more: zero errors in ${byR.filter((r) => r.readings === "6–11" || r.readings === "12+").reduce((a, r) => a + r.patients, 0)} first scores.`},
+      {t: "Every reading inside the shared band", why: "the data can't tell the groups apart yet", v: "confirmed", ev: `Error rate ${pct(RC.error_rate_ambiguous)} when all readings sit in the band (${RC.ambiguous_patients} patients) vs ${pct(RC.error_rate_decisive)} otherwise.`}]},
+    {cat: "Method", top: true, causes: [
+      {t: "Flag stays on after one unsure morning", why: "nothing re-checks an early flag", v: "contributing", ev: `Keeps ${STAY.faPatients} first-morning false alarms flagged for ${STAY.faDays} patient-days; re-checking daily cuts that to ${DAILY.faDays}.`},
+      {t: "One cutoff however little data", why: "a 1-reading score is treated like a 100-reading one", v: "contributing", ev: `${pct(NOON.rechecks / NV)} of first scores fall in the unsure ${pct(BAND[0])}–${pct(BAND[1])} range, set on the validation months to cover every wrong call there.`}]},
+    {cat: "Machine (model)", top: true, causes: [
+      {t: "Model not flexible enough", why: "LightGBM already beats logistic regression early", v: "ruled-out", ev: `First-score AUC ${f3(LGB.auc_first)}, and a one-line rule on the vitals ranges scores ${f3(RULE.auc_first)}: a more flexible model has nothing left to find.`},
+      {t: "Model out of date", why: "retrained weekly with a guardrail", v: "ruled-out", ev: `Weekly retraining kept first-score AUC on newly known outcomes at ${liveRange} from May on; the guardrail kept the current model in place ${G.kept} times in ${G.checks} weeks.`}]},
+    {cat: "Material (data)", top: false, causes: [
+      {t: "Readmitted range sits inside the other", why: "heart rate 59–81 vs 54–86", v: "confirmed", ev: `A non-readmitted reading lands in the band ${pct(pIn.not_readmitted)} of the time, so one or two rarely rule a patient out.`},
+      {t: "No diagnoses or labs", why: "nothing else to lean on early", v: "contributing", ev: "Visit-level fields all score AUC ≈ 0.5, so early scores rest on vitals alone. A real-data gap."}]},
+    {cat: "People & process", top: false, causes: [
+      {t: "Arrived shortly before 6AM", why: "the run doesn't wait for data", v: "confirmed", ev: `${RC.errors_arrived_within_6h} of ${RC.errors} errors arrived less than 6 hours before the run.`},
+      {t: "Case manager capacity", why: `about ${Math.round(TST.standing_mean)} flagged patients in hospital at once`, v: "ruled-out", ev: `${(NOON.flagged / D.meta.mornings).toFixed(1)} new flags a day; on a typical test morning ${TST.standing_mean.toFixed(1)} flagged patients are in hospital (most ${TST.standing_max}). To confirm with the team.`}]},
+    {cat: "Environment", top: false, causes: [
+      {t: "Busy ED or long waits", why: "ED wait carries no signal", v: "ruled-out", ev: `ED wait AUC ${f3(D.single_var_auc["ED wait"])}.`},
+      {t: "Season or month", why: "readmission rate is flat across 2012", v: "ruled-out", ev: "Monthly readmission rates stay between about 10% and 13%."}]},
+  ];
+  const VERDICT = {confirmed: "Confirmed by data", contributing: "Contributing", "ruled-out": "Ruled out"};
+  let sel = [0, 0];
+  const showEvidence = () => {
+    const b = BONES[sel[0]], c = b.causes[sel[1]];
+    $("#evidence").innerHTML = `<div><div class="lbl">${esc(b.cat)}</div><h3 style="margin:4px 0 8px">${esc(c.t)}</h3><span class="verdict"><i class="mk ${c.v}"></i>${VERDICT[c.v]}</span></div><div><div class="lbl">Evidence</div><p style="margin-top:4px">${esc(c.ev)}</p></div>`;
+    document.querySelectorAll(".rib").forEach((g) => g.classList.toggle("sel", +g.dataset.b === sel[0] && +g.dataset.c === sel[1]));
+  };
+  const fish = $("#fish"), fsvg = document.createElementNS(NS, "svg"); fsvg.classList.add("fishsvg"); fish.appendChild(fsvg);
+  const wrap = (text, px, size) => { const words = text.split(" "), lines = [""], cw = size * 0.53; words.forEach((w) => { const cur = lines[lines.length - 1]; if ((cur + " " + w).trim().length * cw > px && cur) lines.push(w); else lines[lines.length - 1] = (cur + " " + w).trim(); }); return lines; };
+  const hot = (b) => b.causes.some((c) => c.v === "confirmed");
+  const ribColor = (c) => c.v === "confirmed" ? "var(--readmit)" : c.v === "contributing" ? "var(--ink)" : "var(--ink-3)";
+  const ribG = (bi, ci, b, c, inner) => `<g class="rib" data-b="${bi}" data-c="${ci}" tabindex="0" role="button" aria-label="${esc(b.cat + ": " + c.t)}">${inner}</g>`;
+  // Narrow screens: the same fishbone turned on its side. The spine runs down the left into the effect at the bottom;
+  // each category is a bone slanting up to its label, with its causes as ribs off the bone.
+  const drawFishTall = (W) => {
+    const sx = 14, S = 30, tx0 = sx + S, tw = W - tx0 - 30, cw = 0.53;
+    let s = "", y = 6;
+    BONES.forEach((b, bi) => {
+      const yTop = y + 10, label = `<text x="${tx0 + 10}" y="${y + 16}" style="font-weight:800;font-size:16px;font-family:var(--f-display);fill:var(--ink)">${esc(b.cat)}</text>`;
+      let cur = y + 30; const ribs = [];
+      b.causes.forEach((c, ci) => {
+        const tl = wrap(c.t, tw, 14).slice(0, 3), wl = wrap("because " + c.why, tw, 13).slice(0, 3), top = cur, ry = top + 15 + (tl.length - 1) * 18 + 6;
+        ribs.push({c, ci, tl, wl, top, ry}); cur = ry + 16 + (wl.length - 1) * 16 + 12;
+      });
+      const yBot = cur + 4, bx = (yy) => sx + S * (yBot - yy) / (yBot - yTop), col = hot(b) ? "var(--readmit)" : "var(--ink-3)";
+      s += `<line x1="${sx + S}" y1="${yTop}" x2="${sx}" y2="${yBot}" stroke="${col}" stroke-width="${hot(b) ? 3 : 2}"/>` + label;
+      ribs.forEach(({c, ci, tl, wl, top, ry}) => {
+        const x0 = bx(ry), color = ribColor(c), len = Math.max(...tl.map((l) => l.length * 14 * cw), ...wl.map((l) => l.length * 13 * cw)) + 26;
+        let g = `<rect class="hit" x="${x0 - 2}" y="${top - 2}" width="${W - x0}" height="${ry + 16 + (wl.length - 1) * 16 + 8 - top}" rx="4" fill="transparent"/>`;
+        g += `<line x1="${x0}" y1="${ry}" x2="${Math.min(W - 4, x0 + len)}" y2="${ry}" stroke="${color}" stroke-width="${c.v === "confirmed" ? 2.5 : 1.5}" ${c.v === "ruled-out" ? 'stroke-dasharray="4 3"' : ""}/>`;
+        g += `<circle cx="${x0 + 10}" cy="${top + 9}" r="5" fill="${c.v === "confirmed" ? "var(--readmit)" : "var(--panel)"}" stroke="${c.v === "ruled-out" ? "var(--neutral)" : "var(--readmit)"}" stroke-width="2"/>`;
+        tl.forEach((ln, k) => { g += `<text x="${x0 + 21}" y="${top + 15 + k * 18}" style="font-weight:700;font-size:14px;fill:${color}">${esc(ln)}</text>`; });
+        wl.forEach((ln, k) => { g += `<text x="${x0 + 21}" y="${ry + 16 + k * 16}" style="font-size:13px;fill:var(--ink-2)">${esc(ln)}</text>`; });
+        s += ribG(bi, ci, b, c, g);
+      });
+      y = yBot + 10;
+    });
+    const hy = y + 6, H = hy + 84;
+    s = `<line x1="${sx}" y1="6" x2="${sx}" y2="${hy}" stroke="var(--readmit)" stroke-width="4"/>` + s;
+    s += `<path d="M0 ${hy} L${sx - 2} ${hy} L${sx} ${hy + 10} L${sx + 2} ${hy} L${W} ${hy} L${W} ${H - 4} L0 ${H - 4} Z" fill="var(--readmit)"/>`;
+    [["Effect", 13, 500], [`${errs.length} wrong calls on the first morning`, 16, 800], [`${fa.length} false alarms, ${mi.length} missed until day two`, 13, 400]].forEach(([tx, size, wt], i) => { s += `<text x="14" y="${hy + 26 + i * 20}" style="fill:#fff;stroke:none;font-size:${size}px;font-weight:${wt};${i === 0 ? "opacity:.85" : ""}">${esc(tx)}</text>`; });
+    if (Math.abs(fish.clientHeight - H) > 1) fish.style.height = H + "px";
+    fsvg.setAttribute("viewBox", `0 0 ${W} ${H}`); fsvg.innerHTML = s;
+    showEvidence();
+  };
+  const drawFish = () => {
+    const W = fish.clientWidth; if (W < 10) return;
+    if (W < 820) return drawFishTall(W);
+    if (fish.style.height) { fish.style.height = ""; }
+    const H = fish.clientHeight;
+    const headW = 190, spineY = H / 2, x0 = 8, x1 = W - headW - 14, span = (x1 - x0) / 3, slant = 64, reach = spineY - 46;
+    let s = `<line x1="${x0}" y1="${spineY}" x2="${x1}" y2="${spineY}" stroke="var(--readmit)" stroke-width="4"/><path d="M${x1} ${spineY} L${x1 + 16} ${spineY - 60} L${W - 6} ${spineY - 60} L${W - 6} ${spineY + 60} L${x1 + 16} ${spineY + 60} Z" fill="var(--readmit)"/>`;
+    [["Effect", 13, 500], [`${errs.length} wrong calls`, 20, 800], ["on the first morning", 14, 700], [`${fa.length} false alarms`, 13, 400], [`${mi.length} missed until day two`, 13, 400]].forEach(([tx, size, wt], i) => { s += `<text x="${x1 + 30}" y="${spineY - 38 + i * 19}" style="fill:#fff;stroke:none;font-size:${size}px;font-weight:${wt};${i === 0 ? "opacity:.85" : ""}">${esc(tx)}</text>`; });
+    BONES.forEach((b, bi) => {
+      const col = bi % 3, sign = b.top ? -1 : 1, bx = x0 + span * (col + 1) - 18, ex = bx - slant, ey = spineY + sign * reach;
+      s += `<line x1="${bx}" y1="${spineY}" x2="${ex}" y2="${ey}" stroke="${hot(b) ? "var(--readmit)" : "var(--ink-3)"}" stroke-width="${hot(b) ? 3 : 2}"/><text x="${ex}" y="${b.top ? ey - 12 : ey + 22}" text-anchor="middle" style="font-weight:800;font-size:16px;font-family:var(--f-display);fill:var(--ink)">${esc(b.cat)}</text>`;
+      b.causes.forEach((c, ci) => {
+        const frac = b.top ? [0.78, 0.36][ci] : [0.36, 0.78][ci], px = bx + (ex - bx) * frac, py = spineY + (ey - spineY) * frac;
+        const left = x0 + span * col + 6, len = px - left, color = c.v === "confirmed" ? "var(--readmit)" : c.v === "contributing" ? "var(--ink)" : "var(--ink-3)";
+        const boneX = (yy) => bx + (ex - bx) * Math.max(0, Math.min(1, (yy - spineY) / (ey - spineY)));
+        const tl = wrap(c.t, Math.min(boneX(py - 40), boneX(py)) - left - 26, 14).slice(0, 3), wl = wrap("because " + c.why, Math.min(boneX(py + 34), boneX(py)) - left - 26, 13).slice(0, 3);
+        const textTop = py - 6 - (tl.length - 1) * 17, boxTop = textTop - 17, boxH = (py + 6 + wl.length * 15) - boxTop + 4;
+        s += `<g class="rib" data-b="${bi}" data-c="${ci}" tabindex="0" role="button" aria-label="${esc(b.cat + ": " + c.t)}"><rect class="hit" x="${left - 4}" y="${boxTop}" width="${len + 6}" height="${boxH}" rx="4" fill="transparent"/>`;
+        s += `<line x1="${left}" y1="${py}" x2="${px}" y2="${py}" stroke="${color}" stroke-width="${c.v === "confirmed" ? 2.5 : 1.5}" ${c.v === "ruled-out" ? 'stroke-dasharray="4 3"' : ""}/>`;
+        s += `<circle cx="${left + 6}" cy="${py - 10 - (tl.length - 1) * 17 + 3}" r="5" fill="${c.v === "confirmed" ? "var(--readmit)" : "var(--panel)"}" stroke="${c.v === "ruled-out" ? "var(--neutral)" : "var(--readmit)"}" stroke-width="2"/>`;
+        tl.forEach((ln, k) => { s += `<text x="${left + 16}" y="${textTop + k * 17}" style="font-weight:700;font-size:14px;fill:${color}">${esc(ln)}</text>`; });
+        wl.forEach((ln, k) => { s += `<text x="${left + 16}" y="${py + 17 + k * 15}" style="font-size:13px;fill:var(--ink-2)">${esc(ln)}</text>`; });
+        s += `</g>`;
+      });
+    });
+    fsvg.setAttribute("viewBox", `0 0 ${W} ${H}`); fsvg.innerHTML = s;
+    showEvidence();
+  };
+  fsvg.addEventListener("click", (e) => { const g = e.target.closest(".rib"); if (!g) return; sel = [+g.dataset.b, +g.dataset.c]; showEvidence(); });
+  fsvg.addEventListener("keydown", (e) => { const g = e.target.closest(".rib"); if (!g || (e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); sel = [+g.dataset.b, +g.dataset.c]; showEvidence(); });
+  new ResizeObserver(drawFish).observe(fish);
+  showEvidence();
+  // Suspects: the same 12 causes as a ledger grouped by verdict. Selecting one also selects it on the fishbone.
+  const FLAT = BONES.flatMap((b, bi) => b.causes.map((c, ci) => ({b, bi, c, ci})));
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  $("#suspects").innerHTML = Object.keys(VERDICT).map((vk) => { const list = FLAT.filter((x) => x.c.v === vk);
+    return `<div class="sgroup"><h4><i class="mk ${vk}"></i>${VERDICT[vk]} <span>${list.length}</span></h4>${list.map((x) => `<div class="sus"><button type="button" aria-expanded="false" data-b="${x.bi}" data-c="${x.ci}"><span class="sn">${esc(x.c.t)}</span></button><div class="ev" hidden><p class="why">${esc(x.b.cat)} · ${esc(cap(x.c.why))}.</p><p>${esc(x.c.ev)}</p></div></div>`).join("")}</div>`; }).join("");
+  $("#suspects").addEventListener("click", (e) => {
+    const btn = e.target.closest("button"); if (!btn) return;
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    document.querySelectorAll(".sus>button").forEach((b) => { const on = open && b === btn; b.setAttribute("aria-expanded", String(on)); b.nextElementSibling.hidden = !on; });
+    if (open) { sel = [+btn.dataset.b, +btn.dataset.c]; showEvidence(); }
+  });
+
+  // Five whys as a ladder. Every rung re-sorts the same wrong calls by one property; on first view the dots fall from rung to rung.
+  const E = [...fa, ...mi], inB = (x) => inBand(x.r.risk);
+  const nIn = firstRows.filter(inB).length, n6 = firstRows.filter(({r}) => r.readings >= 6).length, err6 = E.filter(({r}) => r.readings >= 6).length;
+  const nLate = firstRows.filter(({r}) => r.hours < 6).length, errLate = E.filter(({r}) => r.hours < 6).length;
+  const fixed = E.map(({v}) => v.noon != null && (v.noon >= TH0) === v.readmit), nFixed = fixed.filter(Boolean).length;
+  const all = (n) => n === E.length ? `All ${n}` : `${n} of ${E.length}`;
+  const DOT = 11, BASE = 38, LAB = 51;
+  const tx = (x, y, t, anchor = "middle", style = "") => `<text x="${x.toFixed(1)}" y="${y}" text-anchor="${anchor}"${style ? ` style="${style}"` : ""}>${esc(t)}</text>`;
+  const unitStrip = (W, fix) => {
+    const g = 14, s = Math.min(15, (W - g - 10) / E.length), pos = E.map(({v}, i) => ({x: 5 + i * s + (v.readmit ? g : 0), y: 22}));
+    const deco = fix ? `<g class="fixlab">${tx(0, 44, nFixed === E.length ? `All ${E.length} right by noon` : `${nFixed} of ${E.length} right by noon`, "start", "font-weight:700;fill:var(--ink)")}</g>`
+      : tx(0, 44, `${fa.length} false alarms`, "start") + (mi.length ? tx(pos[fa.length].x - 5, 44, `${mi.length} missed`, "start", "fill:var(--readmit)") : "");
+    return {deco, pos};
+  };
+  const binStrip = (W, labels, binOf) => {
+    const gap = 8, n = labels.length, bw = (W + gap) / n - gap, groups = labels.map(() => []), pos = [];
+    E.forEach((x, i) => groups[binOf(x)].push(i));
+    let deco = "";
+    groups.forEach((ids, b) => {
+      const x0 = b * (bw + gap), cols = Math.max(1, Math.floor((bw - 2) / DOT)), used = Math.min(cols, ids.length), off = x0 + (bw - used * DOT) / 2 + DOT / 2;
+      ids.forEach((i, j) => { pos[i] = {x: off + (j % cols) * DOT, y: BASE - 6 - Math.floor(j / cols) * DOT}; });
+      deco += `<line x1="${x0.toFixed(1)}" x2="${(x0 + bw).toFixed(1)}" y1="${BASE}" y2="${BASE}" stroke="${ids.length ? "var(--ink)" : "var(--calm-soft)"}" stroke-width="${ids.length ? 2 : 1.5}"/>` + tx(x0 + bw / 2, LAB, labels[b]);
+      if (!ids.length) deco += tx(x0 + bw / 2, BASE - 9, "none", "middle", "fill:var(--ink-3)");
+    });
+    return {deco, pos};
+  };
+  const scoreStrip = (W) => {
+    const X = (r) => 6 + r * (W - 12), placed = [], pos = [];
+    let deco = `<rect x="${X(BAND[0])}" y="0" width="${X(BAND[1]) - X(BAND[0])}" height="${BASE}" fill="var(--band)"/><line x1="0" x2="${W}" y1="${BASE}" y2="${BASE}" stroke="var(--ink-3)"/>`;
+    deco += `<line x1="${X(TH0)}" x2="${X(TH0)}" y1="0" y2="${BASE + 3}" stroke="var(--readmit)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    deco += tx(0, LAB, "0%", "start") + tx(X(TH0), LAB, `${pct(TH0)} cutoff`, "middle", "fill:var(--readmit)") + tx(Math.max(X(0.5), X(TH0) + 90), LAB, "unsure range") + tx(W, LAB, "100%", "end");
+    E.map((x, i) => i).sort((a, b) => E[a].r.risk - E[b].r.risk).forEach((i) => {
+      const x = X(E[i].r.risk); let l = 0; while (placed.some((p) => p.l === l && Math.abs(p.x - x) < DOT - 0.5)) l++;
+      placed.push({x, l}); pos[i] = {x, y: BASE - 6 - l * DOT};
+    });
+    return {deco, pos};
+  };
+  const RL = RC.by_readings.map((b) => b.readings), rBin = (n) => RL.findIndex((l) => { const [lo, hi] = l.replace("+", "–999").split("–").map(Number); return n >= lo && n <= (hi ?? lo); });
+  const RUNGS = [
+    {q: "Effect", b: `${E.length} of ${NV} first 6AM calls were wrong`, note: `${mi.length} readmissions missed until day two, ${fa.length} false alarms.`, strip: (W) => unitStrip(W, false)},
+    {q: "Why wrong?", b: `${all(E.filter(inB).length)} scores were unsure`, note: `${rng(E.map(({r}) => r.risk))}: inside the ${pct(BAND[0])}–${pct(BAND[1])} range only ${nIn} of ${NV} first scores reach.`, strip: scoreStrip, from: 0},
+    {q: "Why unsure?", b: "Every vital so far sat in the band both groups share", note: `${pct(RC.error_rate_ambiguous)} of the ${RC.ambiguous_patients} patients like this got a wrong call. With one reading outside it: ${pct(RC.error_rate_decisive)}.`,
+      strip: (W) => binStrip(W, ["Every reading in the band", "Any reading outside it"], (x, i) => 0), from: 1},
+    {q: "Why still in it?", b: `They had ${RC.errors_max_readings} readings or fewer`, note: `Median ${medR}. ${err6 ? `${err6} wrong calls` : "No wrong calls"} among the ${n6} with 6 or more.`,
+      strip: (W) => binStrip(W, RL, ({r}) => Math.max(0, rBin(r.readings))), from: 2},
+    {q: "Why so few?", b: "They arrived under 6 hours before the run", note: `${nLate} of ${NV} patients arrive that close to 6AM. ${all(errLate)} wrong calls are among them.`,
+      strip: (W) => binStrip(W, ["Under 6 h", "6–12 h", "12–18 h", "18–24 h"], ({r}) => Math.min(3, Math.floor(r.hours / 6))), from: 3},
+    {q: "Root cause", cls: "root", b: "The 6AM run scores everyone, however little data has come in", note: `The model isn't what fails: with 6 or more readings it made ${err6 ? err6 : "no"} wrong first calls. The fixed schedule leaves it nothing to go on.`},
+    {q: "Fix", cls: "fix", b: "Re-score the unsure ones at noon", note: `${nIn} re-checks in ${D.meta.mornings} mornings, about one a day. Six more hours of vitals put ${all(nFixed).toLowerCase()} right.`, strip: (W) => unitStrip(W, true), from: 4},
+  ];
+  const ladder = $("#ladder");
+  ladder.innerHTML = RUNGS.map((g, k) => `<div class="rung ${g.cls || ""}${reduce ? "" : " off"}" role="listitem"><div class="q">${g.q}</div><div class="ans"><b>${esc(g.b)}</b><span>${esc(g.note)}</span></div>${g.strip ? '<svg aria-hidden="true"></svg>' : ""}</div>`).join("");
+  const rungEls = [...ladder.children], P = [];
+  let fixOn = reduce, timers = [], played = false;
+  const tip = ({v, r}) => `${v.readmit ? "Missed readmission" : "False alarm"}: first score ${pct(r.risk)}, ${r.readings} reading${r.readings === 1 ? "" : "s"}, ${r.hours} h in hospital`;
+  const drawLadder = () => rungEls.forEach((el, k) => {
+    const g = RUNGS[k], svg = el.querySelector("svg"); if (!svg) return;
+    const W = svg.clientWidth; if (W < 10) return;
+    const {deco, pos} = g.strip(W); P[k] = pos;
+    svg.innerHTML = deco + E.map((x, i) => `<circle class="wd${g.cls === "fix" && fixOn && fixed[i] ? " fixed" : ""}" r="4.5" fill="${x.v.readmit ? "var(--readmit)" : "var(--calm)"}" stroke="${x.v.readmit ? "var(--readmit)" : "var(--calm)"}" stroke-width="1.5" style="transform:translate(${pos[i].x.toFixed(1)}px,${pos[i].y}px)"><title>${esc(tip(x))}</title></circle>`).join("");
+    if (g.cls === "fix") svg.querySelector(".fixlab")?.classList.toggle("on", fixOn);
+  });
+  const setFix = (on) => { fixOn = on; const el = rungEls[RUNGS.length - 1]; el.querySelectorAll(".wd").forEach((d, i) => d.classList.toggle("fixed", on && fixed[i])); el.querySelector(".fixlab")?.classList.toggle("on", on); };
+  const reveal = (k) => {
+    const el = rungEls[k], g = RUNGS[k], svg = el.querySelector("svg"); el.classList.remove("off");
+    if (!svg || !P[k]) return;
+    const dots = [...svg.querySelectorAll(".wd")], r1 = svg.getBoundingClientRect(), pk = g.from;
+    const r0 = pk != null && P[pk] ? rungEls[pk].querySelector("svg").getBoundingClientRect() : null;
+    dots.forEach((d, i) => {
+      d.style.transition = "none";
+      const [x, y] = r0 ? [P[pk][i].x + r0.left - r1.left, P[pk][i].y + r0.top - r1.top] : [P[k][i].x, P[k][i].y - 14];
+      d.style.transform = `translate(${x}px,${y}px)`; if (!r0) d.style.opacity = 0;
+    });
+    svg.getBoundingClientRect();
+    dots.forEach((d, i) => { d.style.transition = ""; d.style.transitionDelay = `${i * 18}ms`; d.style.transform = `translate(${P[k][i].x}px,${P[k][i].y}px)`; d.style.opacity = ""; });
+  };
+  const STEP = 1000;
+  const play = () => {
+    timers.forEach(clearTimeout); timers = [];
+    if (reduce) { rungEls.forEach((el) => el.classList.remove("off")); setFix(true); return; }
+    rungEls.forEach((el) => el.classList.add("off")); setFix(false); drawLadder();
+    RUNGS.forEach((g, k) => timers.push(setTimeout(() => reveal(k), 300 + k * STEP)));
+    timers.push(setTimeout(() => setFix(true), 300 + (RUNGS.length - 1) * STEP + 1300));
+  };
+  $("#whyPlay").addEventListener("click", play);
+  new ResizeObserver(() => { if (ladder.clientWidth < 10) return; drawLadder(); if (!played) { played = true; play(); } }).observe(ladder);
+}
+
+/* ---------- worklist ---------- */
+{
+  const firstBoardDay = Math.max(0, D.mornings.indexOf(D.meta.full_census_from));
+  $("#policy").innerHTML = POLICIES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === state.policy}">${t}</button>`).join("");
+  $("#show").innerHTML = [["all", "All"], ["flags", "Flags"], ["errors", "Errors"]].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === state.show}">${t}</button>`).join("");
+  const dayInput = $("#day"); dayInput.min = firstBoardDay; dayInput.max = D.mornings.length - 1;
+  $("#th").value = Math.round(TH0 * 100);
+  const boardRows = (m) => { const out = []; V.forEach((v, i) => { const k = v.rows.findIndex((r) => r.m === m); if (k < 0) return; out.push({v, r: v.rows[k], d: current.dec[i][k], prev: k > 0 ? current.dec[i][k - 1].flag : false, k}); }); return out.sort((a, b) => (b.d.flag - a.d.flag) || (b.r.risk - a.r.risk)); };
+  const pickDefault = () => { let best = firstBoardDay, bs = -1; for (let m = firstBoardDay; m < D.mornings.length; m++) { let sc = 0; boardRows(m).forEach((x) => { if (x.d.noon && (x.r.risk >= state.th) !== x.v.readmit) sc += 10; if (x.d.flag && !x.prev) sc += 1; }); if (sc > bs) { bs = sc; best = m; } } return best; };
+  const hoursText = (h) => h < 24 ? `${h} h` : `${Math.floor(h / 24)} d ${h % 24} h`;
+  const renderBoard = () => {
+    const m = state.day, rows = boardRows(m), th = state.th;
+    $("#dayLabel").textContent = parse(D.mornings[m] + " 06:00").toLocaleDateString("en-US", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
+    dayInput.value = m;
+    const cnt = (f) => rows.filter(f).length;
+    $("#daySummary").innerHTML = [[rows.length, "in hospital"], [cnt((x) => x.d.flag), "flagged"], [cnt((x) => x.d.flag && !x.prev), "new"], [cnt((x) => x.d.noon), "noon re-checks"], [cnt((x) => x.d.flag !== x.v.readmit), "wrong today"]].map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join("");
+    const shown = rows.filter((x) => state.show === "all" || (state.show === "flags" ? (x.d.flag || x.d.noon || x.prev) : x.d.flag !== x.v.readmit));
+    $("#boardTable tbody").innerHTML = shown.length ? shown.map((x) => {
+      const {v, r, d, prev} = x;
+      const st = d.noon ? `<span class="chip noon">Noon ${pct(v.noon)}</span><span class="sub">${d.flag ? "flagged" : "cleared"}</span>` : d.flag && !prev ? `<span class="chip flag">New flag</span>` : d.flag ? `<span class="chip flag">Flagged</span>` : prev ? `<span class="chip">Cleared</span>` : `<span class="chip">—</span>`;
+      const right = d.flag === v.readmit;
+      const why = (d.flag || d.noon || inBand(r.risk)) && r.reasons.length ? `<ul>${r.reasons.map((j) => `<li>${esc(D.reasons[j])}</li>`).join("")}</ul>` : "—";
+      return `<tr class="${right ? "" : "err"}"><td data-l="Patient"><span class="pid">${esc(v.id)}</span><span class="sub">${v.age}${v.sex}</span></td><td data-l="In hospital">${hoursText(r.hours)}</td><td data-l="Vitals" class="n">${r.readings}</td><td data-l="Risk"><div class="riskcell"><div class="rb"><i class="${r.risk >= th ? "on" : ""}" style="width:${(r.risk * 100).toFixed(1)}%"></i><em style="left:${th * 100}%"></em></div><span>${pct(r.risk)}</span></div></td><td data-l="Today">${st}</td><td data-l="Outcome"><span class="${v.readmit ? "out-r" : "out-n"}">${v.readmit ? "Readmitted" : "Not readmitted"}</span>${right ? "" : ` <span class="chip bad">${d.flag ? "False alarm" : "Missed today"}</span>`}</td><td data-l="Main reasons" class="whycell">${why}</td></tr>`;
+    }).join("") : `<tr><td colspan="7">No patients match on this morning.</td></tr>`;
+  };
+  const refresh = (re) => { if (re) current = summarize(state.policy, state.th); renderPolicies(); renderBoard(); };
+  $("#policy").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.policy = b.dataset.k; document.querySelectorAll("#policy button").forEach((x) => x.setAttribute("aria-pressed", x === b)); refresh(true); });
+  $("#show").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.show = b.dataset.k; document.querySelectorAll("#show button").forEach((x) => x.setAttribute("aria-pressed", x === b)); renderBoard(); });
+  $("#th").addEventListener("input", (e) => { state.th = +e.target.value / 100; if (Math.abs(state.th - TH0) < 0.006) state.th = TH0; refresh(true); });
+  dayInput.addEventListener("input", (e) => { state.day = +e.target.value; renderBoard(); });
+  $("#prev").addEventListener("click", () => { state.day = Math.max(firstBoardDay, state.day - 1); renderBoard(); });
+  $("#next").addEventListener("click", () => { state.day = Math.min(D.mornings.length - 1, state.day + 1); renderBoard(); });
+  state.day = pickDefault();
+  refresh(false);
+}
+
+/* ---------- loop ---------- */
+function lineChart(box, cfg) {
+  const svg = document.createElementNS(NS, "svg"); box.appendChild(svg);
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+  let geo = null;
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight, n = cfg.x.length; if (W < 10) return;
+    const m = {l: 42, r: 84, t: 10, b: 26}, x = (i) => m.l + i * (W - m.l - m.r) / (n - 1), y = (v) => m.t + (1 - (v - cfg.yMin) / (cfg.yMax - cfg.yMin)) * (H - m.t - m.b);
+    geo = {x, y, m, W, H, n};
+    let s = "";
+    if (cfg.shade) { const [a, b] = cfg.shade; s += `<rect x="${x(a) - 5}" y="${m.t}" width="${x(b) - x(a) + 10}" height="${H - m.t - m.b}" fill="var(--band)"/>`; }
+    cfg.yTicks.forEach((tk) => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(tk)}" y2="${y(tk)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${y(tk) + 4}" text-anchor="end">${tk.toFixed(2)}</text>`; });
+    const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - m.l - m.r) / 40))));
+    cfg.x.forEach((lab, i) => { if (i % every === 0) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(lab)}</text>`; });
+    const ends = [];
+    cfg.series.forEach((se) => {
+      let d = "", pen = false;
+      se.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; });
+      s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`;
+      se.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${se.color}" stroke="var(--panel)" stroke-width="1.5"/>`; });
+      const lp = se.values.map((v, i) => [v, i]).filter(([v]) => v != null).pop();
+      if (lp) ends.push({y: y(lp[0]), x: x(lp[1]), name: se.short});
+    });
+    ends.sort((a, b) => a.y - b.y).forEach((e, i, arr) => { if (i && e.y - arr[i - 1].y < 13) e.y = arr[i - 1].y + 13; s += `<text x="${e.x + 8}" y="${e.y + 4}">${esc(e.name)}</text>`; });
+    s += `<g class="hov"></g>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+  };
+  new ResizeObserver(draw).observe(box);
+  svg.addEventListener("pointermove", (e) => {
+    if (!geo) return; const rect = svg.getBoundingClientRect(), px = e.clientX - rect.left;
+    let best = 0, bd = 1e9; for (let i = 0; i < geo.n; i++) { const dd = Math.abs(geo.x(i) - px); if (dd < bd) { bd = dd; best = i; } }
+    const vals = cfg.series.map((se) => [se, se.values[best]]).filter(([, v]) => v != null), g = svg.querySelector(".hov");
+    if (!vals.length) { tip.hidden = true; g.innerHTML = ""; return; }
+    g.innerHTML = `<line x1="${geo.x(best)}" x2="${geo.x(best)}" y1="${geo.m.t}" y2="${geo.H - geo.m.b}" stroke="var(--ink-3)"/>` + vals.map(([se, v]) => `<circle cx="${geo.x(best)}" cy="${geo.y(v)}" r="5" fill="${se.color}" stroke="var(--panel)" stroke-width="2"/>`).join("");
+    tip.innerHTML = `<b>${esc(cfg.tipX(best))}</b><br>` + vals.map(([se, v]) => `${esc(se.name)}: ${cfg.tipFmt(v, best)}`).join("<br>");
+    tip.hidden = false;
+    tip.style.left = (geo.x(best) + 12 + tip.offsetWidth > geo.W ? geo.x(best) - 12 - tip.offsetWidth : geo.x(best) + 12) + "px"; tip.style.top = geo.m.t + "px";
+  });
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; const g = svg.querySelector(".hov"); if (g) g.innerHTML = ""; });
+}
+{
+  const loop = $("#loopfig"), lsvg = document.createElementNS(NS, "svg"); loop.appendChild(lsvg);
+  const STEPS = [["6AM", "Score everyone"], ["7AM huddle", "Act; 10% on usual care"], ["Discharge", "Patient goes home"], ["+30 days", "Outcome known"], ["Weekly", "Train a challenger"], ["Guardrail", "Live only if it holds up"]];
+  $("#loopLede").innerHTML = `Nobody has to label anything: 30 days after each discharge, the hospital already knows whether the patient came back. Every week a new model trains on the outcomes known so far, minus the newest four weeks, and is tested on those four weeks. It goes live only if it scores within ${G.tolerance} of what the current model scored when it went live. Replaying 2012, it kept the current model in place ${G.kept} times in ${G.checks} weeks, and it blocked a test model trained on scrambled outcomes (AUC ${f3(G.broken_auc)}). One flagged patient in ten stays on usual care, so the team can measure whether the extra support itself works.`;
+  $("#loopSteps").innerHTML = STEPS.map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join("") + "<li><b>Unsure at 6AM?</b> Re-score at noon.</li>";
+  const drawLoop = () => {
+    const W = loop.clientWidth, H = loop.clientHeight; if (W < 10) return;
+    const L = 50, R = W - 50, T = 84, B = H - 84, r = (B - T) / 2;
+    const path = `M${L + r},${T} L${R - r},${T} A${r},${r} 0 0 1 ${R - r},${B} L${L + r},${B} A${r},${r} 0 0 1 ${L + r},${T} Z`;
+    let s = `<path d="${path}" fill="var(--band)" stroke="var(--ink)" stroke-width="2.5"/>`;
+    const xs = [L + r + 6, (L + R) / 2, R - r - 6], pos = [[xs[0], T], [xs[1], T], [xs[2], T], [xs[2], B], [xs[1], B], [xs[0], B]];
+    [[0, 1], [1, 2], [3, 4], [4, 5]].forEach(([a, b]) => { const mx = (pos[a][0] + pos[b][0]) / 2, my = pos[a][1], dir = pos[b][0] > pos[a][0] ? 1 : -1; s += `<path d="M${mx - 6 * dir},${my - 6} L${mx + 4 * dir},${my} L${mx - 6 * dir},${my + 6}" fill="none" stroke="var(--ink)" stroke-width="2"/>`; });
+    pos.forEach(([x, y], i) => { const above = i < 3, [a, b] = STEPS[i]; s += `<circle cx="${x}" cy="${y}" r="10" fill="${i === 0 ? "var(--six)" : i === 5 ? "var(--readmit)" : "var(--panel)"}" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="${above ? y - 38 : y + 32}" text-anchor="middle" style="font-weight:700;font-size:13px;fill:var(--ink)">${esc(a)}</text><text x="${x}" y="${above ? y - 21 : y + 49}" text-anchor="middle">${esc(b)}</text>`; });
+    s += `<text x="${(L + R) / 2}" y="${(T + B) / 2 + 4}" text-anchor="middle" style="fill:var(--ink)">Unsure at 6AM? Re-score at noon.</text>`;
+    if (!reduce) s += `<circle class="token" r="5" fill="var(--readmit)"><animateMotion dur="12s" repeatCount="indefinite" path="${path}"/></circle>`;
+    lsvg.setAttribute("viewBox", `0 0 ${W} ${H}`); lsvg.innerHTML = s;
+  };
+  new ResizeObserver(drawLoop).observe(loop);
+  const months = ["2012-01", ...D.loop_monthly.map((r) => r.month).filter((m) => m !== "2012-01")];
+  const byMonth = Object.fromEntries(D.loop_monthly.map((r) => [r.month, r])), ok = (m) => byMonth[m] && byMonth[m].visits >= 100;
+  const label = (m) => new Date(m + "-15").toLocaleDateString("en-US", {month: "short"}) + (m.endsWith("-01") ? " '" + m.slice(2, 4) : "");
+  const series = [{name: "First 6AM score", short: "First score", color: "var(--readmit)", values: months.map((m) => ok(m) ? byMonth[m].auc_first_prediction : null)}, {name: "All 6AM scores", short: "All scores", color: "var(--calm)", values: months.map((m) => ok(m) ? byMonth[m].auc_all_predictions : null)}];
+  $("#loopLegend").innerHTML = series.map((s) => `<span><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${s.color}"></i>${s.name}</span>`).join("") + `<span><i style="display:inline-block;width:14px;height:10px;background:var(--band)"></i>No model yet</span>`;
+  lineChart($("#loopAuc"), {x: months.map(label), series, yMin: 0.96, yMax: 1.0, yTicks: [0.96, 0.98, 1.0], shade: [0, Math.max(0, months.findIndex(ok) - 0.5)], tipX: (i) => months[i], tipFmt: (v, i) => `${f3(v)} (${byMonth[months[i]].visits} patients)`});
+  const first = D.loop_log.find((r) => r.action === "first model"), settled = D.loop_monthly.filter((r) => r.visits >= 100).slice(-6), sAuc = settled.reduce((a, r) => a + r.auc_first_prediction, 0) / settled.length;
+  $("#loopLine").innerHTML = `Live from <b>${new Date(first.as_of + "T12:00").toLocaleDateString("en-US", {month: "long", day: "numeric"})}</b>, once ${first.matured_visits} outcomes were known. Levels off near <b>${f3(sAuc)}</b>: the rest needs more vitals, not more data.`;
+}
+
+/* ---------- tabs ---------- */
+{
+  const tabs = [...document.querySelectorAll("[role=tab]")], panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+  const show = (i, focus) => {
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; panels[k].hidden = k !== i; });
+    const bar = tabs[i].parentElement; if (bar.scrollWidth > bar.clientWidth) bar.scrollLeft = tabs[i].offsetLeft - (bar.clientWidth - tabs[i].offsetWidth) / 2;
+    if (focus) tabs[i].focus();
+  };
+  const route = () => {
+    const id = decodeURIComponent(location.hash.slice(1)), el = id ? document.getElementById(id) : null, k = el ? panels.findIndex((p) => p.contains(el)) : -1;
+    show(Math.max(0, k));
+    if (el && k >= 0) requestAnimationFrame(() => panels.includes(el) ? window.scrollTo(0, 0) : el.scrollIntoView());
+  };
+  tabs.forEach((t, i) => t.addEventListener("click", () => { show(i); history.replaceState(null, "", "#" + panels[i].id); window.scrollTo(0, 0); }));
+  document.querySelector("[role=tablist]").addEventListener("keydown", (e) => {
+    const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const j = {ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1}[e.key];
+    if (j == null) return; e.preventDefault(); show(j, true); history.replaceState(null, "", "#" + panels[j].id); window.scrollTo(0, 0);
+  });
+  window.addEventListener("hashchange", route); route();
+}
+}
+</script>
+</body>
+</html>
